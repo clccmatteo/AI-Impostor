@@ -31,7 +31,7 @@ export function useGameSubscription(gameId: string | null) {
         .from("agents")
         .select("*")
         .eq("game_id", gameId)
-        .order("company");
+        .order("display_order");
       const { data: descriptions } = await supabase
         .from("descriptions")
         .select("*")
@@ -89,7 +89,7 @@ export function useGameSubscription(gameId: string | null) {
           .from("agents")
           .select("*")
           .eq("game_id", gameId)
-          .order("company");
+          .order("display_order");
 
         // Fetch Descriptions
         const { data: descriptions } = await supabase
@@ -179,7 +179,7 @@ export function useGameSubscription(gameId: string | null) {
             .from("agents")
             .select("*")
             .eq("game_id", gameId)
-            .order("company");
+            .order("display_order");
           if (agents && isMounted) {
             setGameState((prev) =>
               prev
@@ -278,7 +278,7 @@ function mapAgent(agent: any): AgentState {
     status: agent.status,
     votesReceived: agent.votes_received,
     descriptionCount: agent.descriptions_count,
-    displayOrder: 0,
+    displayOrder: agent.display_order ?? 0,
   };
 }
 

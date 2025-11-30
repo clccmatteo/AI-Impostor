@@ -52,6 +52,7 @@ export interface VoteResult {
   votesReceived: number
   isEliminated: boolean
   isImpostor: boolean
+  displayOrder?: number
 }
 
 export interface PlayerStats {
@@ -62,6 +63,7 @@ export interface PlayerStats {
   impostor_wins: number
   player_wins: number
   accuracy_score: number
+  total_points: number
 }
 
 export interface GameResult {
@@ -70,11 +72,12 @@ export interface GameResult {
   impostorGuess?: string
   secretWord: string
   wasGuessCorrect?: boolean
+  winReason?: 'impostor_not_identified' | 'impostor_guessed_word' | 'impostor_identified_and_failed'
   scores: { company: string; points: number; reason: string }[]
 }
 
 // Activity Log types for the sidebar
-export type LogEntryType = 'system' | 'agent' | 'vote' | 'result' | 'error'
+export type LogEntryType = 'system' | 'agent' | 'vote' | 'guess' | 'result' | 'error'
 
 export interface LogEntry {
   id: string

@@ -18,38 +18,62 @@ export const ResultsPhase: React.FC<ResultsPhaseProps> = ({
   const impostorCompany = COMPANIES.find((c) => c.id === impostor?.company);
   const playersWon = gameState.winningTeam === "players";
 
-  // Calculate scores
+  // Calculate scores based on new logic
   const scores = gameState.agents.map((agent) => {
     const company = COMPANIES.find((c) => c.id === agent.company);
     const isImpostor = agent.role === "impostor";
-    const won =
-      (gameState.winningTeam === "impostor" && isImpostor) ||
-      (gameState.winningTeam === "players" && !isImpostor);
 
     let points = 0;
     let reason = "";
 
-    if (isImpostor) {
-      if (won) {
-        points = gameState.impostorGuess ? 150 : 100;
-        reason = gameState.impostorGuess
-          ? "🎯 Guessed the word!"
-          : "🎭 Avoided detection!";
+    // Get voted_impostor status from agent (if available in gameState)
+    const votedImpostor = (agent as any).votedImpostor || false;
+
+    if (gameState.winningTeam === "impostor") {
+      if (isImpostor) {
+        // Impostor wins
+        if (gameState.impostorGuess) {
+          points = 20;
+          reason = "🎯 Guessed the word!";
+        } else {
+          points = 40;
+          reason = "🎭 Avoided detection!";
+        }
       } else {
-        points = 25;
-        reason = "🔍 Caught by players";
-      }
-    } else {
-      if (won) {
-        points = 100;
-        reason = "🏆 Found the impostor!";
-      } else {
-        points = 25;
+        // Player loses when impostor wins
+        points = 0;
         reason = "😵 Fooled by impostor";
+        if (votedImpostor) {
+          points += 5;
+          reason = "😵 Fooled, but voted correctly (+5)";
+        }
+      }
+    } else if (gameState.winningTeam === "players") {
+      if (isImpostor) {
+        // Impostor loses
+        points = 0;
+        reason = "🔍 Caught by players";
+      } else {
+        // Player wins
+        points = 10;
+        reason = "🏆 Found the impostor!";
+        if (votedImpostor) {
+          points += 10;
+          reason = "🏆 Found & voted impostor! (+10)";
+        }
       }
     }
 
-    return { agent, company, points, reason, isImpostor, won };
+    return {
+      agent,
+      company,
+      points,
+      reason,
+      isImpostor,
+      won:
+        (gameState.winningTeam === "impostor" && isImpostor) ||
+        (gameState.winningTeam === "players" && !isImpostor),
+    };
   });
 
   // Sort by points descending

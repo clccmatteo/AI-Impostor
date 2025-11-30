@@ -7,9 +7,22 @@ import {
   generateImpostorDescription,
   generateVoteDecision,
   generateImpostorGuess,
+  DescriptionResult,
 } from "./ai";
 import { revalidatePath } from "next/cache";
 import { VoteResult, GameResult } from "@/types";
+
+// Turn result with prompts for activity log
+export interface TurnResult {
+  agentId: string;
+  agentCompany: string;
+  agentColor: string;
+  word: string;
+  systemPrompt: string;
+  userPrompt: string;
+  rawResponse: string;
+  isImpostor: boolean;
+}
 
 // Helper to map snake_case DB result to camelCase TS interface
 function mapAgent(agent: any) {
@@ -21,11 +34,21 @@ function mapAgent(agent: any) {
     status: agent.status,
     votesReceived: agent.votes_received,
     descriptionCount: agent.descriptions_count,
-    displayOrder: 0,
+    displayOrder: agent.display_order ?? 0,
   };
 }
 
 export async function createGame() {
+  // Use default models from COMPANIES
+  const defaultModels = Object.fromEntries(
+    COMPANIES.map((c) => [c.id, c.model])
+  );
+  return createGameWithModels(defaultModels);
+}
+
+export async function createGameWithModels(
+  selectedModels: Record<string, string>
+) {
   // 1. Select random word
   const categories = Object.keys(WORD_CATEGORIES);
   const category = categories[Math.floor(Math.random() * categories.length)];
@@ -47,18 +70,19 @@ export async function createGame() {
 
   if (gameError) throw new Error(`Failed to create game: ${gameError.message}`);
 
-  // 3. Create Agents
+  // 3. Create Agents with selected models
   const shuffledCompanies = [...COMPANIES].sort(() => Math.random() - 0.5);
   const impostorIndex = Math.floor(Math.random() * GAME_CONFIG.NUM_AGENTS);
 
   const agentsToCreate = shuffledCompanies.map((comp, index) => ({
     game_id: game.id,
     company: comp.id,
-    model: comp.model,
+    model: selectedModels[comp.id] || comp.model, // Use selected model or default
     role: index === impostorIndex ? "impostor" : "player",
     status: "alive",
     votes_received: 0,
     descriptions_count: 0,
+    display_order: index, // Preserve shuffled order
   }));
 
   const { data: agents, error: agentsError } = await supabase
@@ -87,7 +111,10 @@ export async function createGame() {
   return game.id;
 }
 
-export async function processTurn(gameId: string) {
+export async function processTurn(
+  gameId: string,
+  autoTransition: boolean = false
+): Promise<TurnResult | null> {
   // 1. Get Game State
   const { data: game } = await supabase
     .from("games")
@@ -95,18 +122,19 @@ export async function processTurn(gameId: string) {
     .eq("id", gameId)
     .single();
 
-  if (!game || game.status !== "active" || game.phase !== "describing") return;
+  if (!game || game.status !== "active" || game.phase !== "describing")
+    return null;
 
-  // Get all agents sorted for round-robin
+  // Get all agents sorted for round-robin (by display_order to follow shuffled order)
   const { data: sortedAgents } = await supabase
     .from("agents")
     .select("*")
     .eq("game_id", gameId)
     .eq("status", "alive")
     .order("descriptions_count", { ascending: true })
-    .order("company", { ascending: true });
+    .order("display_order", { ascending: true });
 
-  if (!sortedAgents || sortedAgents.length === 0) return;
+  if (!sortedAgents || sortedAgents.length === 0) return null;
 
   // Count total descriptions
   const { data: allDescriptions } = await supabase
@@ -116,10 +144,13 @@ export async function processTurn(gameId: string) {
 
   const totalDescriptions = allDescriptions?.length || 0;
 
-  // Check if we've reached the maximum clues - transition to voting
+  // Check if we've reached the maximum clues
   if (totalDescriptions >= GAME_CONFIG.MAX_CLUES) {
-    await supabase.from("games").update({ phase: "voting" }).eq("id", gameId);
-    return;
+    // Only auto-transition to voting if autoTransition is true
+    if (autoTransition) {
+      await supabase.from("games").update({ phase: "voting" }).eq("id", gameId);
+    }
+    return null;
   }
 
   // Check if all agents have given their max clues
@@ -131,8 +162,11 @@ export async function processTurn(gameId: string) {
     minDescriptions >= GAME_CONFIG.CLUES_PER_AGENT &&
     minDescriptions === maxDescriptions
   ) {
-    await supabase.from("games").update({ phase: "voting" }).eq("id", gameId);
-    return;
+    // Only auto-transition to voting if autoTransition is true
+    if (autoTransition) {
+      await supabase.from("games").update({ phase: "voting" }).eq("id", gameId);
+    }
+    return null;
   }
 
   // Find next agent to speak (one with fewest descriptions)
@@ -140,9 +174,11 @@ export async function processTurn(gameId: string) {
     (a) => a.descriptions_count < GAME_CONFIG.CLUES_PER_AGENT
   );
   if (!currentAgent) {
-    // All agents have maxed out clues
-    await supabase.from("games").update({ phase: "voting" }).eq("id", gameId);
-    return;
+    // All agents have maxed out clues - only auto-transition if autoTransition is true
+    if (autoTransition) {
+      await supabase.from("games").update({ phase: "voting" }).eq("id", gameId);
+    }
+    return null;
   }
 
   // 2. Get Context (Previous Descriptions)
@@ -155,20 +191,21 @@ export async function processTurn(gameId: string) {
   const history = descriptions?.map((d) => d.description_word) || [];
 
   // 3. Generate Description
-  let word = "";
+  let descriptionResult: DescriptionResult;
   const company = COMPANIES.find((c) => c.id === currentAgent.company);
   const persona = company?.name || currentAgent.company;
-  const agentModel = company?.model || currentAgent.model;
+  const agentModel = currentAgent.model || company?.model; // Use agent's selected model first
+  const isImpostor = currentAgent.role === "impostor";
 
-  if (currentAgent.role === "impostor") {
-    word = await generateImpostorDescription(
+  if (isImpostor) {
+    descriptionResult = await generateImpostorDescription(
       persona,
       history,
       game.word_category,
       agentModel
     );
   } else {
-    word = await generatePlayerDescription(
+    descriptionResult = await generatePlayerDescription(
       game.secret_word,
       persona,
       history,
@@ -181,8 +218,8 @@ export async function processTurn(gameId: string) {
     game_id: gameId,
     agent_id: currentAgent.id,
     round_number: game.round_number,
-    description_word: word,
-    is_accurate: currentAgent.role !== "impostor",
+    description_word: descriptionResult.word,
+    is_accurate: !isImpostor,
   });
 
   // 5. Update Agent Stats
@@ -191,12 +228,29 @@ export async function processTurn(gameId: string) {
     .update({ descriptions_count: currentAgent.descriptions_count + 1 })
     .eq("id", currentAgent.id);
 
-  // Check if this was the last clue needed
+  // Check if this was the last clue needed - only auto-transition if autoTransition is true
   const newTotalDescriptions = totalDescriptions + 1;
-  if (newTotalDescriptions >= GAME_CONFIG.MAX_CLUES) {
+  if (newTotalDescriptions >= GAME_CONFIG.MAX_CLUES && autoTransition) {
     await supabase.from("games").update({ phase: "voting" }).eq("id", gameId);
   }
 
+  revalidatePath(`/game/${gameId}`);
+
+  return {
+    agentId: currentAgent.id,
+    agentCompany: company?.name || currentAgent.company,
+    agentColor: company?.color || "#666",
+    word: descriptionResult.word,
+    systemPrompt: descriptionResult.systemPrompt,
+    userPrompt: descriptionResult.userPrompt,
+    rawResponse: descriptionResult.rawResponse,
+    isImpostor,
+  };
+}
+
+// Manually transition to voting phase
+export async function transitionToVoting(gameId: string) {
+  await supabase.from("games").update({ phase: "voting" }).eq("id", gameId);
   revalidatePath(`/game/${gameId}`);
 }
 
@@ -204,7 +258,7 @@ export async function getLeaderboard() {
   const { data, error } = await supabase
     .from("player_stats")
     .select("*")
-    .order("wins", { ascending: false });
+    .order("total_points", { ascending: false });
   if (error) throw error;
   return data;
 }
@@ -221,7 +275,112 @@ export async function recordVote(
   });
 }
 
-// AI agents vote using their LLMs
+// Vote result with prompts for activity log
+export interface VoteLogEntry {
+  voterId: string;
+  voterCompany: string;
+  voterColor: string;
+  votedId: string;
+  votedCompany: string;
+  systemPrompt: string;
+  userPrompt: string;
+  rawResponse: string;
+}
+
+// Perform a single agent's vote and return the log entry
+export async function performSingleVote(
+  gameId: string,
+  voterId: string
+): Promise<VoteLogEntry | null> {
+  const { data: game } = await supabase
+    .from("games")
+    .select("*")
+    .eq("id", gameId)
+    .single();
+  if (!game) return null;
+
+  const { data: agents } = await supabase
+    .from("agents")
+    .select("*")
+    .eq("game_id", gameId)
+    .eq("status", "alive");
+  if (!agents || agents.length === 0) return null;
+
+  const voter = agents.find((a) => a.id === voterId);
+  if (!voter) return null;
+
+  // Get all descriptions grouped by agent
+  const { data: descriptions } = await supabase
+    .from("descriptions")
+    .select("*")
+    .eq("game_id", gameId)
+    .order("timestamp");
+
+  // Build descriptions per agent
+  const descriptionsByAgent = agents.map((agent) => {
+    const company = COMPANIES.find((c) => c.id === agent.company);
+    const agentDescs =
+      descriptions
+        ?.filter((d) => d.agent_id === agent.id)
+        .map((d) => d.description_word) || [];
+    return {
+      company: company?.name || agent.company,
+      words: agentDescs,
+      agentId: agent.id,
+    };
+  });
+
+  const voterCompany = COMPANIES.find((c) => c.id === voter.company);
+  const isImpostor = voter.role === "impostor";
+
+  // Get vote decision from AI - use agent's selected model
+  const voteResult = await generateVoteDecision(
+    voterCompany?.name || voter.company,
+    isImpostor,
+    descriptionsByAgent.filter((d) => d.agentId !== voter.id),
+    game.secret_word,
+    game.word_category,
+    voter.model || voterCompany?.model
+  );
+
+  // Find the agent being voted for
+  const votedAgent = agents.find((a) => {
+    const comp = COMPANIES.find((c) => c.id === a.company);
+    return (
+      comp?.name.toLowerCase() === voteResult.votedCompany.toLowerCase() &&
+      a.id !== voter.id
+    );
+  });
+
+  // Default to random if AI gave invalid response
+  const targetAgent =
+    votedAgent ||
+    agents.filter((a) => a.id !== voter.id)[
+      Math.floor(Math.random() * (agents.length - 1))
+    ];
+
+  const targetCompany = COMPANIES.find((c) => c.id === targetAgent.company);
+
+  await supabase.from("votes").insert({
+    game_id: gameId,
+    voter_agent_id: voter.id,
+    voted_agent_id: targetAgent.id,
+    round_number: game.round_number,
+  });
+
+  return {
+    voterId: voter.id,
+    voterCompany: voterCompany?.name || voter.company,
+    voterColor: voterCompany?.color || "#666",
+    votedId: targetAgent.id,
+    votedCompany: targetCompany?.name || targetAgent.company,
+    systemPrompt: voteResult.systemPrompt,
+    userPrompt: voteResult.userPrompt,
+    rawResponse: voteResult.rawResponse,
+  };
+}
+
+// AI agents vote using their LLMs (legacy - for batch voting)
 export async function performAiVoting(gameId: string): Promise<void> {
   const { data: game } = await supabase
     .from("games")
@@ -263,20 +422,21 @@ export async function performAiVoting(gameId: string): Promise<void> {
     const voterCompany = COMPANIES.find((c) => c.id === voter.company);
     const isImpostor = voter.role === "impostor";
 
-    // Get vote decision from AI
-    const votedCompanyName = await generateVoteDecision(
+    // Get vote decision from AI - use agent's selected model
+    const voteResult = await generateVoteDecision(
       voterCompany?.name || voter.company,
       isImpostor,
       descriptionsByAgent.filter((d) => d.agentId !== voter.id),
+      game.secret_word,
       game.word_category,
-      voterCompany?.model || voter.model
+      voter.model || voterCompany?.model
     );
 
     // Find the agent being voted for
     const votedAgent = agents.find((a) => {
       const comp = COMPANIES.find((c) => c.id === a.company);
       return (
-        comp?.name.toLowerCase() === votedCompanyName.toLowerCase() &&
+        comp?.name.toLowerCase() === voteResult.votedCompany.toLowerCase() &&
         a.id !== voter.id
       );
     });
@@ -333,12 +493,16 @@ export async function tallyVotes(gameId: string): Promise<VoteResult[]> {
       votesReceived: voteCounts[agent.id],
       isEliminated: voteCounts[agent.id] === maxVotes,
       isImpostor: agent.role === "impostor",
+      displayOrder: agent.display_order ?? 0,
     };
   });
 
-  // Handle ties - eliminate the first one with max votes
+  // Handle ties - eliminate the agent who was sorted later (highest display_order)
   const eliminated = results.filter((r) => r.isEliminated);
   if (eliminated.length > 1) {
+    // Sort by display_order descending to find who was sorted later
+    eliminated.sort((a, b) => (b.displayOrder ?? 0) - (a.displayOrder ?? 0));
+    // Keep only the first one (highest display_order) as eliminated
     eliminated.slice(1).forEach((r) => (r.isEliminated = false));
   }
 
@@ -379,6 +543,30 @@ export async function processVoteResult(gameId: string): Promise<{
     console.error("[Server] Error eliminating agent:", elimError);
   }
 
+  // Get impostor ID and all votes to track who voted for impostor
+  const { data: game } = await supabase
+    .from("games")
+    .select("impostor_agent_id")
+    .eq("id", gameId)
+    .single();
+
+  const { data: votes } = await supabase
+    .from("votes")
+    .select("voter_agent_id, voted_agent_id")
+    .eq("game_id", gameId);
+
+  // Mark agents who voted for the impostor
+  if (game?.impostor_agent_id && votes) {
+    for (const vote of votes) {
+      if (vote.voted_agent_id === game.impostor_agent_id) {
+        await supabase
+          .from("agents")
+          .update({ voted_impostor: true })
+          .eq("id", vote.voter_agent_id);
+      }
+    }
+  }
+
   // Update all agents with their vote counts
   for (const result of results) {
     await supabase
@@ -407,7 +595,7 @@ export async function processVoteResult(gameId: string): Promise<{
       impostorCaught: true,
     };
   } else {
-    // Player eliminated - Impostor wins!
+    // Player eliminated - Impostor wins because not identified!
     console.log(
       "[Server] Player eliminated! Impostor wins, moving to result phase"
     );
@@ -416,6 +604,7 @@ export async function processVoteResult(gameId: string): Promise<{
       .update({
         phase: "result",
         winner: "impostor",
+        win_reason: "impostor_not_identified",
         status: "completed",
       })
       .eq("id", gameId);
@@ -434,12 +623,22 @@ export async function processVoteResult(gameId: string): Promise<{
   }
 }
 
-// Impostor guesses the word
-export async function processImpostorGuess(gameId: string): Promise<{
+// Impostor guess result with prompts for activity log
+export interface ImpostorGuessResult {
   guess: string;
   correct: boolean;
   secretWord: string;
-}> {
+  systemPrompt: string;
+  userPrompt: string;
+  rawResponse: string;
+  impostorCompany: string;
+  impostorColor: string;
+}
+
+// Impostor guesses the word
+export async function processImpostorGuess(
+  gameId: string
+): Promise<ImpostorGuessResult> {
   const { data: game } = await supabase
     .from("games")
     .select("*")
@@ -476,32 +675,46 @@ export async function processImpostorGuess(gameId: string): Promise<{
 
   const impostorCompany = COMPANIES.find((c) => c.id === impostor.company);
 
-  // Generate guess
-  const guess = await generateImpostorGuess(
+  // Generate guess - use agent's selected model
+  const guessResult = await generateImpostorGuess(
     impostorCompany?.name || impostor.company,
     descriptionsByAgent,
     game.word_category,
-    impostorCompany?.model || impostor.model
+    impostor.model || impostorCompany?.model
   );
 
   const correct =
-    guess.toLowerCase() === game.secret_word.toLowerCase() ||
-    game.secret_word.toLowerCase().includes(guess.toLowerCase()) ||
-    guess.toLowerCase().includes(game.secret_word.toLowerCase());
+    guessResult.guess.toLowerCase() === game.secret_word.toLowerCase() ||
+    game.secret_word.toLowerCase().includes(guessResult.guess.toLowerCase()) ||
+    guessResult.guess.toLowerCase().includes(game.secret_word.toLowerCase());
 
   // Update game with result
   const winner = correct ? "impostor" : "players";
+  const winReason = correct
+    ? "impostor_guessed_word"
+    : "impostor_identified_and_failed";
+
   await supabase
     .from("games")
     .update({
       phase: "result",
       winner,
+      win_reason: winReason,
       status: "completed",
-      impostor_guess: guess,
+      impostor_guess: guessResult.guess,
     })
     .eq("id", gameId);
 
-  return { guess, correct, secretWord: game.secret_word };
+  return {
+    guess: guessResult.guess,
+    correct,
+    secretWord: game.secret_word,
+    systemPrompt: guessResult.systemPrompt,
+    userPrompt: guessResult.userPrompt,
+    rawResponse: guessResult.rawResponse,
+    impostorCompany: impostorCompany?.name || impostor.company,
+    impostorColor: impostorCompany?.color || "#666",
+  };
 }
 
 // Update leaderboard/stats after game
@@ -525,6 +738,43 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
       (game.winner === "impostor" && isImpostor) ||
       (game.winner === "players" && !isImpostor);
 
+    // Calculate points based on new logic
+    let points = 0;
+
+    if (game.winner === "impostor") {
+      if (isImpostor) {
+        // Impostor wins
+        if (game.win_reason === "impostor_not_identified") {
+          points = 40; // Impostor not identified
+        } else if (game.win_reason === "impostor_guessed_word") {
+          points = 20; // Impostor guessed the word
+        }
+      } else {
+        // Player loses when impostor wins
+        points = 0; // Base points
+        if (agent.voted_impostor) {
+          points += 5; // Bonus for voting impostor correctly
+        }
+      }
+    } else if (game.winner === "players") {
+      if (isImpostor) {
+        // Impostor loses
+        points = 0;
+      } else {
+        // Player wins
+        points = 10; // Base points
+        if (agent.voted_impostor) {
+          points += 10; // Bonus for voting impostor correctly (total 20)
+        }
+      }
+    }
+
+    // Update agent with points earned
+    await supabase
+      .from("agents")
+      .update({ points_earned: points })
+      .eq("id", agent.id);
+
     // Upsert player stats
     const { data: existing } = await supabase
       .from("player_stats")
@@ -540,6 +790,7 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
           wins: existing.wins + (won ? 1 : 0),
           impostor_wins: existing.impostor_wins + (isImpostor && won ? 1 : 0),
           player_wins: existing.player_wins + (!isImpostor && won ? 1 : 0),
+          total_points: existing.total_points + points,
         })
         .eq("company", agent.company);
     } else {
@@ -550,6 +801,7 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
         impostor_wins: isImpostor && won ? 1 : 0,
         player_wins: !isImpostor && won ? 1 : 0,
         accuracy_score: 0,
+        total_points: points,
       });
     }
   }
@@ -576,34 +828,46 @@ export async function getGameResult(
   const impostorCompany =
     COMPANIES.find((c) => c.id === impostor?.company)?.name || "Unknown";
 
-  // Calculate scores
+  // Calculate scores based on new logic
   const scores = agents.map((agent) => {
     const company = COMPANIES.find((c) => c.id === agent.company);
     const isImpostor = agent.role === "impostor";
-    const won =
-      (game.winner === "impostor" && isImpostor) ||
-      (game.winner === "players" && !isImpostor);
 
     let points = 0;
     let reason = "";
 
-    if (isImpostor) {
-      if (won) {
-        points = game.impostor_guess ? 150 : 100;
-        reason = game.impostor_guess
-          ? "🎯 Guessed the word!"
-          : "🎭 Avoided detection!";
+    if (game.winner === "impostor") {
+      if (isImpostor) {
+        // Impostor wins
+        if (game.win_reason === "impostor_not_identified") {
+          points = 40;
+          reason = "🎭 Avoided detection!";
+        } else if (game.win_reason === "impostor_guessed_word") {
+          points = 20;
+          reason = "🎯 Guessed the word!";
+        }
       } else {
-        points = 25;
-        reason = "🔍 Caught by players";
-      }
-    } else {
-      if (won) {
-        points = 100;
-        reason = "🏆 Found the impostor!";
-      } else {
-        points = 25;
+        // Player loses when impostor wins
+        points = 0;
         reason = "😵 Fooled by impostor";
+        if (agent.voted_impostor) {
+          points += 5;
+          reason = "😵 Fooled, but voted correctly (+5)";
+        }
+      }
+    } else if (game.winner === "players") {
+      if (isImpostor) {
+        // Impostor loses
+        points = 0;
+        reason = "🔍 Caught by players";
+      } else {
+        // Player wins
+        points = 10;
+        reason = "🏆 Found the impostor!";
+        if (agent.voted_impostor) {
+          points += 10;
+          reason = "🏆 Found & voted impostor! (+10)";
+        }
       }
     }
 
@@ -621,6 +885,7 @@ export async function getGameResult(
     secretWord: game.secret_word,
     wasGuessCorrect:
       game.impostor_guess?.toLowerCase() === game.secret_word.toLowerCase(),
+    winReason: game.win_reason,
     scores,
   };
 }

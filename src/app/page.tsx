@@ -1,20 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useGame } from "@/context/GameContext";
 import { AgentCircle, ActivityLogClient } from "@/components";
 import { createGameWithModels } from "@/lib/actions";
 import { COMPANIES } from "@/lib/constants";
+import {
+  HeroSection,
+  RulesSection,
+  TikTokSection,
+  LeaderboardSection,
+  HackathonSection,
+  AboutFooter,
+} from "@/components/landing";
 
 export default function Home() {
   const router = useRouter();
-  const { setIsAutoPlaying, addLog, resetGameState } = useGame();
+  const { setIsAutoPlaying, addLog, resetGameState, isInGame, setIsInGame } =
+    useGame();
 
   // State for selected models per company
   const [selectedModels, setSelectedModels] = useState<Record<string, string>>(
     () => Object.fromEntries(COMPANIES.map((c) => [c.id, c.model]))
   );
+
+  // Transition state
+  const [isStarting, setIsStarting] = useState(false);
+  const [showTransition, setShowTransition] = useState(false);
 
   const handleModelChange = (companyId: string, model: string) => {
     setSelectedModels((prev) => ({ ...prev, [companyId]: model }));
@@ -22,6 +35,9 @@ export default function Home() {
 
   const handleStartGame = async () => {
     try {
+      setIsStarting(true);
+      setShowTransition(true);
+
       resetGameState();
 
       addLog({
@@ -32,6 +48,7 @@ export default function Home() {
 
       const newGameId = await createGameWithModels(selectedModels);
       setIsAutoPlaying(true);
+      setIsInGame(true);
 
       addLog({
         type: "system",
@@ -39,10 +56,14 @@ export default function Home() {
         content: "6 AI agents are ready. Let the clue phase begin!",
       });
 
-      // Navigate to the game
-      router.push(`/game/${newGameId}`);
+      // Small delay for transition animation
+      setTimeout(() => {
+        router.push(`/game/${newGameId}`);
+      }, 500);
     } catch (err) {
       console.error(err);
+      setIsStarting(false);
+      setShowTransition(false);
       addLog({
         type: "error",
         title: "Error",
@@ -51,42 +72,73 @@ export default function Home() {
     }
   };
 
-  const centerContent = (
-    <>
-      <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">
-        Ready to Play
-      </p>
-      <p className="text-gray-500 italic text-sm">
-        Select models and click Start
-      </p>
-    </>
-  );
+  // If we're in game mode, show the game UI
+  if (isInGame) {
+    const centerContent = (
+      <>
+        <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">
+          Ready to Play
+        </p>
+        <p className="text-gray-500 italic text-sm">
+          Select models and click Start
+        </p>
+      </>
+    );
 
-  return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Game Content */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Center Arena */}
-        <div className="flex-1 flex flex-col p-6 overflow-hidden">
-          <AgentCircle
-            centerContent={centerContent}
-            selectedModels={selectedModels}
-            onModelChange={handleModelChange}
-          />
-
-          {/* Control Bar */}
-          <div className="shrink-0 p-4 mt-4">
-            <div className="flex items-center justify-center gap-4">
-              <button onClick={handleStartGame} className="btn-glass">
-                🎮 Start New Game
-              </button>
+    return (
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 flex overflow-hidden">
+          <div className="flex-1 flex flex-col p-6 overflow-hidden">
+            <AgentCircle
+              centerContent={centerContent}
+              selectedModels={selectedModels}
+              onModelChange={handleModelChange}
+            />
+            <div className="shrink-0 p-4 mt-4">
+              <div className="flex items-center justify-center gap-4">
+                <button onClick={handleStartGame} className="btn-glass">
+                  🎮 Start New Game
+                </button>
+              </div>
             </div>
           </div>
+          <ActivityLogClient />
         </div>
-
-        {/* Activity Log Sidebar */}
-        <ActivityLogClient />
       </div>
-    </div>
+    );
+  }
+
+  // Landing page view
+  return (
+    <>
+      {/* Transition overlay */}
+      <div
+        className={`fixed inset-0 z-50 bg-[#0a0a0f] transition-opacity duration-500 pointer-events-none ${
+          showTransition ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        <div className="h-full flex flex-col items-center justify-center">
+          <div className="w-16 h-16 border-4 border-[#00f5d4] border-t-transparent rounded-full animate-spin mb-4" />
+          <p className="text-xl font-bold text-white animate-pulse">
+            Initializing Game...
+          </p>
+        </div>
+      </div>
+
+      {/* Landing page content */}
+      <div className="landing-page overflow-y-auto overflow-x-hidden">
+        <HeroSection
+          selectedModels={selectedModels}
+          onModelChange={handleModelChange}
+          onStartGame={handleStartGame}
+          isStarting={isStarting}
+        />
+        <RulesSection />
+        <TikTokSection />
+        <LeaderboardSection />
+        <HackathonSection />
+        <AboutFooter />
+      </div>
+    </>
   );
 }

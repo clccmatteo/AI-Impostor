@@ -14,6 +14,7 @@ interface GameContextType {
   isAutoPlaying: boolean;
   isProcessing: boolean;
   isPaused: boolean;
+  isInGame: boolean; // Whether we're in game mode vs landing page
   
   // UI state
   showReveal: boolean;
@@ -38,6 +39,7 @@ interface GameContextType {
   setIsAutoPlaying: (playing: boolean) => void;
   setIsProcessing: (processing: boolean) => void;
   setIsPaused: (paused: boolean) => void;
+  setIsInGame: (inGame: boolean) => void;
   setShowReveal: (show: boolean) => void;
   setShowLeaderboard: (show: boolean) => void;
   setShowActivityLog: (show: boolean) => void;
@@ -67,6 +69,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [isInGame, setIsInGame] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
   
   // UI state
@@ -118,6 +121,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setIsPaused(false);
     setActivityLog([]);
     setExpandedLogs(new Set());
+    // Note: Don't reset isInGame here - it's controlled separately
   }, []);
   
   // Refetch game state
@@ -180,6 +184,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         isAutoPlaying,
         isProcessing,
         isPaused,
+        isInGame,
         showReveal,
         showLeaderboard,
         showActivityLog,
@@ -196,6 +201,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setIsAutoPlaying,
         setIsProcessing,
         setIsPaused,
+        setIsInGame,
         setShowReveal,
         setShowLeaderboard,
         setShowActivityLog,

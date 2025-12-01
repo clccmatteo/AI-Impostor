@@ -190,9 +190,12 @@ export async function generateImpostorGuess(
 You have ONE chance to guess the secret word to win the game.
 ${
   impostorKnowsCategory ? `The category is "${category}".\n` : ""
-}Analyze all the clues given by other players to deduce the secret word.`;
+}Analyze all the clues given by other players to deduce the secret word.
+You must reply with ONLY the word (one word).
+If the word you want to guess is a compound word, you must write it all together without spaces.
+`;
 
-  const userPrompt = `Here are all the descriptions given:\n${descriptionsText}\n\nWhat is the secret word? Reply with ONLY the word (one word):`;
+  const userPrompt = `Here are all the descriptions given:\n${descriptionsText}\n\nWhat is the secret word? Reply with ONLY the word (one word). If it's a compound word, write it all together without spaces.`;
 
   const { text } = await generateText({
     model: gateway(agentModel),
@@ -222,8 +225,9 @@ function cleanResponse(text: string): string {
   cleaned = cleaned.replace(/\([^)]*\)/g, "").trim();
 
   // Handle "My one-word description is: WORD" pattern
+  // Using \b word boundaries to avoid matching "is" inside words like "WRIST"
   const colonMatch = cleaned.match(
-    /(?:description\s+is|is|:)\s*[:\s]*([A-Za-z]+)/i
+    /(?:description\s+is\b|\bis\b\s*:|:)\s*([A-Za-z]+)/i
   );
   if (colonMatch) {
     cleaned = colonMatch[1];

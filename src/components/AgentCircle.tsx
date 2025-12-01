@@ -86,7 +86,7 @@ export function AgentCircle({
           // while staying roughly aligned vertically.
           const radiusX = 380; // Horizontal radius (stronger spread left/right)
           const radiusY = 180; // Vertical radius (flatter, less vertical movement)
-          const centerX = 330;
+          const centerX = 310;
           const centerY = 320; // Position center near bottom so arc goes up
 
           const x = centerX + radiusX * Math.cos(angle);
@@ -131,7 +131,7 @@ export function AgentCircle({
                 {lastWord && gameState?.phase === "describing" && (
                   <div
                     className={clsx(
-                      "absolute bottom-full mb-3 speech-bubble text-sm font-semibold whitespace-nowrap z-30",
+                      "absolute bottom-full mb-3 speech-bubble text-sm font-semibold whitespace-nowrap z-50",
                       isLatestWord && "animate-bounce"
                     )}
                   >

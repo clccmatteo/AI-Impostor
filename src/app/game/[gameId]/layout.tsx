@@ -48,20 +48,17 @@ export default function GameLayout({ children }: { children: ReactNode }) {
   const params = useParams();
   const router = useRouter();
   const gameId = params.gameId as string;
-  
-  const {
-    setGameId,
-    setGameState,
-    setLoading,
-    gameState,
-  } = useGame();
+
+  const { setGameId, setGameState, setLoading, setIsInGame, gameState } =
+    useGame();
 
   // Initialize game ID and fetch initial state
   useEffect(() => {
     if (!gameId) return;
-    
+
     setGameId(gameId);
     setLoading(true);
+    setIsInGame(true); // Enter game mode
 
     let isMounted = true;
 
@@ -105,12 +102,13 @@ export default function GameLayout({ children }: { children: ReactNode }) {
           votes: votes?.map((v: any) => mapVote(v, agents || [])) || [],
           timeRemaining: 0,
           phaseStartedAt: game.created_at,
-          playersLeft: agents?.filter((a: any) => a.status === "alive").length || 0,
+          playersLeft:
+            agents?.filter((a: any) => a.status === "alive").length || 0,
           winningTeam: game.winner,
           impostorGuess: game.impostor_guess,
           eliminatedAgentId: game.eliminated_agent_id || undefined,
         });
-        
+
         setLoading(false);
       } catch (e: any) {
         console.error("Error fetching game:", e);
@@ -172,7 +170,8 @@ export default function GameLayout({ children }: { children: ReactNode }) {
                 ? {
                     ...prev,
                     agents: agents.map(mapAgent),
-                    playersLeft: agents.filter((a: any) => a.status === "alive").length,
+                    playersLeft: agents.filter((a: any) => a.status === "alive")
+                      .length,
                   }
                 : null
             );

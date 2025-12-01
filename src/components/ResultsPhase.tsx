@@ -30,7 +30,7 @@ export const ResultsPhase: React.FC<ResultsPhaseProps> = ({
     const votedImpostor = (agent as any).votedImpostor || false;
 
     if (gameState.winningTeam === "impostor") {
-      if (isImpostor) {
+    if (isImpostor) {
         // Impostor wins
         if (gameState.impostorGuess) {
           points = 20;
@@ -53,7 +53,7 @@ export const ResultsPhase: React.FC<ResultsPhaseProps> = ({
         // Impostor loses
         points = 0;
         reason = "🔍 Caught by players";
-      } else {
+    } else {
         // Player wins
         points = 10;
         reason = "🏆 Found the impostor!";

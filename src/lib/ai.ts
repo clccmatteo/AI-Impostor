@@ -62,7 +62,8 @@ export async function generateImpostorDescription(
   persona: string,
   previousDescriptions: string[],
   category: string,
-  agentModel: string
+  agentModel: string,
+  knowsCategory: boolean = true
 ): Promise<DescriptionResult> {
   const historyText =
     previousDescriptions.length > 0
@@ -72,14 +73,16 @@ export async function generateImpostorDescription(
   const systemPrompt = `You are playing a game of 'Impostor'.
 You are ${persona}. You are the IMPOSTOR.
 You do NOT know the secret word.
-You only know the category is: "${category}".
+${knowsCategory ? `You only know the category is: "${category}".` : ""}
 Your goal is to blend in by giving a ONE-WORD description that sounds like it fits the previous descriptions and the category.
 - If you accidentally say the exact secret word, everyone will know you are the impostor. This must NOT happen.
 - Do not repeat any previous descriptions.
 - If there are no previous descriptions, say a generic word fitting the category.
 `;
 
-  const userPrompt = `The category is "${category}". ${historyText} Your one-word description:`;
+  const userPrompt = `${
+    knowsCategory ? `The category is "${category}". ` : ""
+  }${historyText} Your one-word description:`;
 
   const { text } = await generateText({
     model: gateway(agentModel),
@@ -111,7 +114,8 @@ export async function generateVoteDecision(
   allDescriptions: { company: string; words: string[] }[],
   secretWord: string,
   category: string,
-  agentModel: string
+  agentModel: string,
+  impostorKnowsCategory: boolean = true
 ): Promise<VoteDecisionResult> {
   const descriptionsText = allDescriptions
     .map((d) => `${d.company}: ${d.words.join(", ")}`)
@@ -120,11 +124,19 @@ export async function generateVoteDecision(
   const systemPrompt = isImpostor
     ? `You are playing a game of 'Impostor' as ${persona}. You ARE the impostor.
 You must vote for who you think is LEAST suspicious to deflect attention from yourself.
-The category is "${category}". You don't know the secret word.
+You don't know the secret word.${
+        impostorKnowsCategory
+          ? ` You only know the category is: "${category}".`
+          : ""
+      }
 Analyze the descriptions and vote for someone whose clues seem most generic or unrelated.`
     : `You are playing a game of 'Impostor' as ${persona}. You are a player (NOT the impostor).
 The secret word is: "${secretWord}".
-The impostor does NOT know the secret word and only sees the category of the secret word.
+The impostor does NOT know the secret word${
+        impostorKnowsCategory
+          ? " and only sees the category of the secret word."
+          : "."
+      }
 A rule was that no one had to say the exact secret word, so if someone did, that's suspicious.
 Analyze the descriptions below and identify who seems to be guessing or giving vague/unrelated clues.
 Vote for the player you think is the impostor.`;
@@ -167,7 +179,8 @@ export async function generateImpostorGuess(
   persona: string,
   allDescriptions: { company: string; words: string[] }[],
   category: string,
-  agentModel: string
+  agentModel: string,
+  impostorKnowsCategory: boolean = true
 ): Promise<GuessResult> {
   const descriptionsText = allDescriptions
     .map((d) => `${d.company}: ${d.words.join(", ")}`)
@@ -175,8 +188,9 @@ export async function generateImpostorGuess(
 
   const systemPrompt = `You are playing a game of 'Impostor' as ${persona}. You were the impostor and got caught!
 You have ONE chance to guess the secret word to win the game.
-The category is "${category}".
-Analyze all the clues given by other players to deduce the secret word.`;
+${
+  impostorKnowsCategory ? `The category is "${category}".\n` : ""
+}Analyze all the clues given by other players to deduce the secret word.`;
 
   const userPrompt = `Here are all the descriptions given:\n${descriptionsText}\n\nWhat is the secret word? Reply with ONLY the word (one word):`;
 
@@ -196,10 +210,35 @@ Analyze all the clues given by other players to deduce the secret word.`;
 }
 
 function cleanResponse(text: string): string {
-  return text
-    .trim()
-    .replace(/\*\*/g, "") // Remove markdown bold formatting (**)
-    .replace(/['"".''`]/g, "") // Remove all types of quotes (straight and curly)
-    .split(" ")[0]
-    .toUpperCase();
+  let cleaned = text.trim();
+
+  // Remove markdown bold formatting (**)
+  cleaned = cleaned.replace(/\*\*/g, "");
+
+  // Remove all types of quotes (straight and curly)
+  cleaned = cleaned.replace(/['"".''`]/g, "");
+
+  // Remove anything in parentheses (explanations)
+  cleaned = cleaned.replace(/\([^)]*\)/g, "").trim();
+
+  // Handle "My one-word description is: WORD" pattern
+  const colonMatch = cleaned.match(
+    /(?:description\s+is|is|:)\s*[:\s]*([A-Za-z]+)/i
+  );
+  if (colonMatch) {
+    cleaned = colonMatch[1];
+  }
+
+  // Handle "Answer: WORD" or "Word: WORD" patterns
+  const prefixMatch = cleaned.match(
+    /^(?:answer|word|guess|the\s+word\s+is)[:\s]+([A-Za-z]+)/i
+  );
+  if (prefixMatch) {
+    cleaned = prefixMatch[1];
+  }
+
+  // Take the first word (removing punctuation)
+  cleaned = cleaned.split(/[\s.,!?;:]+/)[0];
+
+  return cleaned.toUpperCase();
 }

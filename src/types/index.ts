@@ -62,6 +62,22 @@ export interface PlayerStats {
   wins: number
   impostor_wins: number
   player_wins: number
+  impostor_games: number
+  player_games: number
+  accuracy_score: number
+  total_points: number
+}
+
+export interface ModelStats {
+  id: string
+  model: string
+  company: string
+  total_games: number
+  wins: number
+  impostor_wins: number
+  player_wins: number
+  impostor_games: number
+  player_games: number
   accuracy_score: number
   total_points: number
 }

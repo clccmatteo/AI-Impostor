@@ -202,7 +202,8 @@ export async function processTurn(
       persona,
       history,
       game.word_category,
-      agentModel
+      agentModel,
+      history.length === 0
     );
   } else {
     descriptionResult = await generatePlayerDescription(
@@ -263,6 +264,15 @@ export async function getLeaderboard() {
   return data;
 }
 
+export async function getModelLeaderboard() {
+  const { data, error } = await supabase
+    .from("model_stats")
+    .select("*")
+    .order("total_points", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
 export async function recordVote(
   gameId: string,
   voterId: string,
@@ -316,6 +326,12 @@ export async function performSingleVote(
     .eq("game_id", gameId)
     .order("timestamp");
 
+  const impostorStartedFirst =
+    game.impostor_agent_id &&
+    descriptions &&
+    descriptions.length > 0 &&
+    descriptions[0].agent_id === game.impostor_agent_id;
+
   // Build descriptions per agent
   const descriptionsByAgent = agents.map((agent) => {
     const company = COMPANIES.find((c) => c.id === agent.company);
@@ -340,7 +356,8 @@ export async function performSingleVote(
     descriptionsByAgent.filter((d) => d.agentId !== voter.id),
     game.secret_word,
     game.word_category,
-    voter.model || voterCompany?.model
+    voter.model || voterCompany?.model,
+    !!impostorStartedFirst
   );
 
   // Find the agent being voted for
@@ -417,6 +434,13 @@ export async function performAiVoting(gameId: string): Promise<void> {
     };
   });
 
+  // Determine if the impostor started first in the describing phase
+  const impostorStartedFirst =
+    game.impostor_agent_id &&
+    descriptions &&
+    descriptions.length > 0 &&
+    descriptions[0].agent_id === game.impostor_agent_id;
+
   // Each agent votes
   for (const voter of agents) {
     const voterCompany = COMPANIES.find((c) => c.id === voter.company);
@@ -429,7 +453,8 @@ export async function performAiVoting(gameId: string): Promise<void> {
       descriptionsByAgent.filter((d) => d.agentId !== voter.id),
       game.secret_word,
       game.word_category,
-      voter.model || voterCompany?.model
+      voter.model || voterCompany?.model,
+      !!impostorStartedFirst
     );
 
     // Find the agent being voted for
@@ -675,18 +700,31 @@ export async function processImpostorGuess(
 
   const impostorCompany = COMPANIES.find((c) => c.id === impostor.company);
 
+  const impostorStartedFirst =
+    game.impostor_agent_id &&
+    descriptions &&
+    descriptions.length > 0 &&
+    descriptions[0].agent_id === game.impostor_agent_id;
+
   // Generate guess - use agent's selected model
   const guessResult = await generateImpostorGuess(
     impostorCompany?.name || impostor.company,
     descriptionsByAgent,
     game.word_category,
-    impostor.model || impostorCompany?.model
+    impostor.model || impostorCompany?.model,
+    !!impostorStartedFirst
   );
 
+  // Normalize both strings by removing spaces for comparison
+  const normalizedGuess = guessResult.guess.toLowerCase().replace(/\s+/g, "");
+  const normalizedSecretWord = game.secret_word
+    .toLowerCase()
+    .replace(/\s+/g, "");
+
   const correct =
-    guessResult.guess.toLowerCase() === game.secret_word.toLowerCase() ||
-    game.secret_word.toLowerCase().includes(guessResult.guess.toLowerCase()) ||
-    guessResult.guess.toLowerCase().includes(game.secret_word.toLowerCase());
+    normalizedGuess === normalizedSecretWord ||
+    normalizedSecretWord.includes(normalizedGuess) ||
+    normalizedGuess.includes(normalizedSecretWord);
 
   // Update game with result
   const winner = correct ? "impostor" : "players";
@@ -775,7 +813,7 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
       .update({ points_earned: points })
       .eq("id", agent.id);
 
-    // Upsert player stats
+    // Upsert player stats (by company)
     const { data: existing } = await supabase
       .from("player_stats")
       .select("*")
@@ -790,6 +828,8 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
           wins: existing.wins + (won ? 1 : 0),
           impostor_wins: existing.impostor_wins + (isImpostor && won ? 1 : 0),
           player_wins: existing.player_wins + (!isImpostor && won ? 1 : 0),
+          impostor_games: existing.impostor_games + (isImpostor ? 1 : 0),
+          player_games: existing.player_games + (!isImpostor ? 1 : 0),
           total_points: existing.total_points + points,
         })
         .eq("company", agent.company);
@@ -800,6 +840,44 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
         wins: won ? 1 : 0,
         impostor_wins: isImpostor && won ? 1 : 0,
         player_wins: !isImpostor && won ? 1 : 0,
+        impostor_games: isImpostor ? 1 : 0,
+        player_games: !isImpostor ? 1 : 0,
+        accuracy_score: 0,
+        total_points: points,
+      });
+    }
+
+    // Upsert model stats (by specific model)
+    const { data: existingModel } = await supabase
+      .from("model_stats")
+      .select("*")
+      .eq("model", agent.model)
+      .single();
+
+    if (existingModel) {
+      await supabase
+        .from("model_stats")
+        .update({
+          total_games: existingModel.total_games + 1,
+          wins: existingModel.wins + (won ? 1 : 0),
+          impostor_wins:
+            existingModel.impostor_wins + (isImpostor && won ? 1 : 0),
+          player_wins: existingModel.player_wins + (!isImpostor && won ? 1 : 0),
+          impostor_games: existingModel.impostor_games + (isImpostor ? 1 : 0),
+          player_games: existingModel.player_games + (!isImpostor ? 1 : 0),
+          total_points: existingModel.total_points + points,
+        })
+        .eq("model", agent.model);
+    } else {
+      await supabase.from("model_stats").insert({
+        model: agent.model,
+        company: agent.company,
+        total_games: 1,
+        wins: won ? 1 : 0,
+        impostor_wins: isImpostor && won ? 1 : 0,
+        player_wins: !isImpostor && won ? 1 : 0,
+        impostor_games: isImpostor ? 1 : 0,
+        player_games: !isImpostor ? 1 : 0,
         accuracy_score: 0,
         total_points: points,
       });

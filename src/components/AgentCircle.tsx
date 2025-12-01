@@ -117,7 +117,7 @@ export function AgentCircle({
           return (
             <div
               key={agent.id}
-              className="absolute transform -translate-x-1/2 -translate-y-1/2 transition-all duration-500"
+              className="absolute transform -translate-x-1/2 -translate-y-1/2 transition-all duration-500 z-10"
               style={{ left: x, top: y }}
             >
               <div

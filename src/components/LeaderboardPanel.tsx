@@ -82,9 +82,9 @@ export function LeaderboardPanel() {
         ) : (
           sortedStats.map((stat, index) => {
             const company = COMPANIES.find((c) => c.id === stat.company);
-            const winRate =
-              stat.total_games > 0
-                ? Math.round((stat.wins / stat.total_games) * 100)
+            const impostorWinRate =
+              stat.impostor_games > 0
+                ? Math.round((stat.impostor_wins / stat.impostor_games) * 100)
                 : 0;
             const isTopThree = index < 3;
 
@@ -123,18 +123,20 @@ export function LeaderboardPanel() {
                         {stat.total_points || 0} pts
                       </p>
                       <span className="text-xs text-gray-500">
-                        {stat.wins}W / {stat.total_games}G
+                        🎭 {stat.impostor_wins || 0}W
                       </span>
                       <span
                         className={`text-xs font-bold px-1.5 py-0.5 rounded ${
-                          winRate >= 70
+                          impostorWinRate >= 70
                             ? "bg-green-500/20 text-green-400"
-                            : winRate >= 50
+                            : impostorWinRate >= 50
                             ? "bg-[#fee440]/20 text-[#fee440]"
-                            : "bg-red-500/20 text-red-400"
+                            : impostorWinRate > 0
+                            ? "bg-red-500/20 text-red-400"
+                            : "bg-gray-500/20 text-gray-400"
                         }`}
                       >
-                        {winRate}%
+                        {impostorWinRate}%
                       </span>
                     </div>
                   </div>

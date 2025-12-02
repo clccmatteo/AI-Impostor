@@ -48,6 +48,22 @@ const TIKTOK_EMBEDS = [
     userHref: "https://www.tiktok.com/@4dcuatroo?refer=embed",
     description: "Dale una vuelta JAJA",
   },
+  {
+    cite: "https://www.tiktok.com/@alekessekes_/video/7545253623807118614",
+    videoId: "7545253623807118614",
+    user: "@alekessekes_",
+    userHref: "https://www.tiktok.com/@alekessekes_?refer=embed",
+    description: "Impostor game w/ @bellissa @Chauaiii",
+  },
+  {
+    cite: "https://www.tiktok.com/@kaynehqq/video/7568264001897925910",
+    videoId: "7568264001897925910",
+    user: "@kaynehqq",
+    userHref: "https://www.tiktok.com/@kaynehqq?refer=embed",
+    description:
+      "FINALE INASPETTATO AHAHAHA app usata: @BAM! - Imposter & Party Games",
+    hashtags: ["#impostor", "#game", "#fyp", "#gioco", "#amici"],
+  },
 ];
 
 interface TikTokEmbedProps {
@@ -141,11 +157,11 @@ export function TikTokSection() {
         </div>
 
         {/* TikTok Video Wall - Asymmetric Grid Layout */}
-        <div className="flex flex-col items-center gap-8">
-          {/* First Row - 2 videos */}
-          <div className="flex flex-wrap justify-center gap-6">
-            {TIKTOK_EMBEDS.slice(0, 2).map((embed) => (
-              <div key={embed.videoId} className="relative group">
+        <div className="flex flex-col items-center">
+          {/* First Row - 4 videos */}
+          <div className="flex flex-nowrap justify-center gap-3 scale-[0.65] origin-top">
+            {TIKTOK_EMBEDS.slice(0, 4).map((embed) => (
+              <div key={embed.videoId} className="relative group flex-shrink-0">
                 <div className="absolute -inset-2 bg-gradient-to-r from-[#ff0050] to-[#00f2ea] rounded-2xl blur opacity-20 group-hover:opacity-40 transition-opacity" />
                 <div className="relative">
                   <TikTokEmbed embed={embed} />
@@ -155,9 +171,9 @@ export function TikTokSection() {
           </div>
 
           {/* Second Row - 3 videos */}
-          <div className="flex flex-wrap justify-center gap-6">
-            {TIKTOK_EMBEDS.slice(2, 5).map((embed) => (
-              <div key={embed.videoId} className="relative group">
+          <div className="flex flex-nowrap justify-center gap-4 scale-75 origin-top -mt-64">
+            {TIKTOK_EMBEDS.slice(4, 7).map((embed) => (
+              <div key={embed.videoId} className="relative group flex-shrink-0">
                 <div className="absolute -inset-2 bg-gradient-to-r from-[#ff0050] to-[#00f2ea] rounded-2xl blur opacity-20 group-hover:opacity-40 transition-opacity" />
                 <div className="relative">
                   <TikTokEmbed embed={embed} />
@@ -173,7 +189,7 @@ export function TikTokSection() {
             Watch the original trend on TikTok
           </p>
           <a
-            href="https://www.tiktok.com/search?q=impostor%20word%20game"
+            href="https://www.tiktok.com/search?q=impostor%20game"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 btn-glass text-sm"

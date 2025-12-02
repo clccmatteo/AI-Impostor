@@ -13,7 +13,7 @@ function MainContent({ children }: { children: ReactNode }) {
     return (
       <main className="min-h-screen flex flex-col bg-[#0a0a0f] text-white hex-bg">
         <Header />
-        <div className="flex-1 pt-[72px]">{children}</div>
+        <div className="flex-1">{children}</div>
       </main>
     );
   }

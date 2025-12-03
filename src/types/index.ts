@@ -44,6 +44,7 @@ export interface Vote {
   voterCompany?: string
   votedCompany?: string
   timestamp: string
+  round?: number
 }
 
 export interface VoteResult {

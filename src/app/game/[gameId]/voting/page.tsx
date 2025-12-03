@@ -35,7 +35,7 @@ export default function VotingPhase() {
 
     // Get existing votes for this round
     const currentRoundVotes = gameState.votes.filter(
-      (v) => v.roundNumber === gameState.roundNumber
+      (v) => v.round === gameState.round
     );
     const votedAgentIds = new Set(currentRoundVotes.map((v) => v.voterId));
 

@@ -302,5 +302,6 @@ function mapVote(vote: any, agents: any[]): Vote {
     voterCompany: voter?.company,
     votedCompany: voted?.company,
     timestamp: vote.timestamp,
+    round: vote.round_number,
   };
 }

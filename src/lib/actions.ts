@@ -309,6 +309,15 @@ export async function performSingleVote(
     .single();
   if (!game) return null;
 
+  // Check if this agent has already voted in this round
+  const { data: existingVote } = await supabase
+    .from("votes")
+    .select("*, voted_agent:agents!votes_voted_agent_id_fkey(*)")
+    .eq("game_id", gameId)
+    .eq("voter_agent_id", voterId)
+    .eq("round_number", game.round_number)
+    .single();
+
   const { data: agents } = await supabase
     .from("agents")
     .select("*")
@@ -318,6 +327,24 @@ export async function performSingleVote(
 
   const voter = agents.find((a) => a.id === voterId);
   if (!voter) return null;
+
+  // If vote already exists, return the existing vote data without calling AI
+  if (existingVote) {
+    const voterCompany = COMPANIES.find((c) => c.id === voter.company);
+    const votedAgent = agents.find((a) => a.id === existingVote.voted_agent_id);
+    const votedCompany = COMPANIES.find((c) => c.id === votedAgent?.company);
+
+    return {
+      voterId: voter.id,
+      voterCompany: voterCompany?.name || voter.company,
+      voterColor: voterCompany?.color || "#666",
+      votedId: existingVote.voted_agent_id,
+      votedCompany: votedCompany?.name || votedAgent?.company || "Unknown",
+      systemPrompt: "[Vote already recorded - retrieved from database]",
+      userPrompt: "[Vote already recorded - retrieved from database]",
+      rawResponse: `[Previously voted for ${votedCompany?.name || "Unknown"}]`,
+    };
+  }
 
   // Get all descriptions grouped by agent
   const { data: descriptions } = await supabase
@@ -679,6 +706,47 @@ export async function processImpostorGuess(
   const impostor = agents?.find((a) => a.role === "impostor");
   if (!impostor) throw new Error("Impostor not found");
 
+  const impostorCompany = COMPANIES.find((c) => c.id === impostor.company);
+
+  // If guess already exists, return the existing data without calling AI
+  if (game.impostor_guess) {
+    // Normalize both strings by removing spaces for comparison
+    const normalizedGuess = game.impostor_guess
+      .toLowerCase()
+      .replace(/\s+/g, "");
+    const normalizedSecretWord = game.secret_word
+      .toLowerCase()
+      .replace(/\s+/g, "");
+
+    const areLengthsSimilar = (
+      str1: string,
+      str2: string,
+      threshold = 0.85
+    ) => {
+      const minLen = Math.min(str1.length, str2.length);
+      const maxLen = Math.max(str1.length, str2.length);
+      return minLen / maxLen >= threshold;
+    };
+
+    const correct =
+      normalizedGuess === normalizedSecretWord ||
+      (normalizedSecretWord.includes(normalizedGuess) &&
+        areLengthsSimilar(normalizedGuess, normalizedSecretWord)) ||
+      (normalizedGuess.includes(normalizedSecretWord) &&
+        areLengthsSimilar(normalizedGuess, normalizedSecretWord));
+
+    return {
+      guess: game.impostor_guess,
+      correct,
+      secretWord: game.secret_word,
+      systemPrompt: "[Guess already recorded - retrieved from database]",
+      userPrompt: "[Guess already recorded - retrieved from database]",
+      rawResponse: `[Previously guessed: ${game.impostor_guess}]`,
+      impostorCompany: impostorCompany?.name || impostor.company,
+      impostorColor: impostorCompany?.color || "#666",
+    };
+  }
+
   // Get all descriptions
   const { data: descriptions } = await supabase
     .from("descriptions")
@@ -697,8 +765,6 @@ export async function processImpostorGuess(
             .map((d) => d.description_word) || [],
       };
     }) || [];
-
-  const impostorCompany = COMPANIES.find((c) => c.id === impostor.company);
 
   const impostorStartedFirst =
     game.impostor_agent_id &&

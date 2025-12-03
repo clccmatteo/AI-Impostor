@@ -33,6 +33,23 @@ export default function VotingPhase() {
 
     const aliveAgents = gameState.agents.filter((a) => a.status === "alive");
 
+    // Get existing votes for this round
+    const currentRoundVotes = gameState.votes.filter(
+      (v) => v.roundNumber === gameState.roundNumber
+    );
+    const votedAgentIds = new Set(currentRoundVotes.map((v) => v.voterId));
+
+    // Check if all agents have already voted
+    if (aliveAgents.every((a) => votedAgentIds.has(a.id))) {
+      addLog({
+        type: "system",
+        title: "🗳️ Votes Retrieved",
+        content: "All votes were already recorded. Displaying existing results...",
+      });
+      setCurrentVotingAgentId(null);
+      return;
+    }
+
     for (const agent of aliveAgents) {
       try {
         // Set the current voting agent
@@ -41,10 +58,13 @@ export default function VotingPhase() {
         const voteLog = await performSingleVote(gameId, agent.id);
 
         if (voteLog) {
+          // Check if this was a cached/existing vote
+          const isExistingVote = voteLog.systemPrompt.includes("already recorded");
+          
           // Log the vote with full prompt details
           addLog({
             type: "vote",
-            title: `${voteLog.voterCompany} voted`,
+            title: `${voteLog.voterCompany} voted${isExistingVote ? " (cached)" : ""}`,
             content: `Voted for ${voteLog.votedCompany}`,
             agentCompany: voteLog.voterCompany,
             agentColor: voteLog.voterColor,
@@ -56,8 +76,8 @@ export default function VotingPhase() {
           // Refetch to update the UI with the new vote
           await refetch();
 
-          // Small delay between votes for visual effect
-          await new Promise((resolve) => setTimeout(resolve, 300));
+          // Shorter delay for cached votes
+          await new Promise((resolve) => setTimeout(resolve, isExistingVote ? 100 : 300));
         }
       } catch (e) {
         addLog({

@@ -46,9 +46,9 @@ export default function GuessingPhase() {
     };
     console.log("[Guessing] Conditions:", conditions);
 
-    // Skip if guess was already processed (e.g., by ControlBar)
-    if (gameState?.impostorGuess) {
-      console.log("[Guessing] Guess already exists, skipping...");
+    // Skip if guess was already processed AND we're on result phase
+    if (gameState?.impostorGuess && gameState?.phase === "result") {
+      console.log("[Guessing] Guess exists and game completed, skipping...");
       return;
     }
 
@@ -66,16 +66,24 @@ export default function GuessingPhase() {
         console.log("[Guessing] handleGuess executing...");
         setIsProcessing(true);
 
+        // Check if guess already exists (page refresh scenario)
+        const isExistingGuess = !!gameState?.impostorGuess;
+
         addLog({
           type: "system",
           title: "🎯 Final Guess",
-          content: `${impostorCompany.name} is analyzing all clues to guess the secret word...`,
+          content: isExistingGuess 
+            ? `${impostorCompany.name}'s guess was already recorded. Retrieving results...`
+            : `${impostorCompany.name} is analyzing all clues to guess the secret word...`,
         });
 
         try {
           console.log("[Guessing] Calling processImpostorGuess...");
+          // This will return cached data if guess already exists
           const result = await processImpostorGuess(gameId);
           console.log("[Guessing] Got result:", result);
+          
+          const isCached = result.systemPrompt.includes("already recorded");
 
           // Immediately update local state with the impostor guess to ensure it's available
           setGameState((prev) => prev ? {
@@ -87,7 +95,7 @@ export default function GuessingPhase() {
           // Log the guess with full prompts
           addLog({
             type: "guess",
-            title: `${result.impostorCompany} guessed`,
+            title: `${result.impostorCompany} guessed${isCached ? " (cached)" : ""}`,
             content: `Guessed: "${result.guess}"`,
             agentCompany: result.impostorCompany,
             agentColor: result.impostorColor,

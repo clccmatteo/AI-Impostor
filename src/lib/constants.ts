@@ -8,7 +8,7 @@ export const COMPANIES = [
     availableModels: [
       { id: "openai/gpt-5.1-thinking", name: "GPT-5.1 Thinking" },
       { id: "openai/gpt-5.1-instant", name: "GPT-5.1 Instant" },
-      { id: "openai/o3", name: "GPT o3" },
+      { id: "openai/o3-mini", name: "GPT o3" },
       { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B" },
       { id: "openai/gpt-oss-20b", name: "GPT-OSS 20B" },
     ],
@@ -47,7 +47,6 @@ export const COMPANIES = [
       { id: "google/gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite" },
       { id: "google/gemini-3-pro-preview", name: "Gemini 3 Pro" },
       { id: "google/gemini-2.5-flash", name: "Gemini 2.5 Flash" },
-      { id: "google/gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite" },
       { id: "google/gemini-2.0-flash-lite", name: "Gemini 2.0 Flash Lite" },
     ],
   },

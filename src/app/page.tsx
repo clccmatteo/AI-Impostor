@@ -110,9 +110,10 @@ export default function Home() {
               onModelChange={handleModelChange}
             />
             <div className="shrink-0 p-4 mt-4">
-              <div className="flex items-center justify-between">
-                <div className="w-24" />
-                <div className="flex items-center gap-4">
+              {/* Mobile: vertical stack, Desktop: horizontal */}
+              <div className="flex flex-col md:flex-row items-center justify-center md:justify-between gap-4 md:gap-0">
+                <div className="hidden md:block w-24" />
+                <div className="flex flex-col md:flex-row items-center gap-3 md:gap-4">
                   <button onClick={handleStartGame} className="btn-glass">
                     🎮 Start New Game
                   </button>
@@ -126,7 +127,7 @@ export default function Home() {
                 </div>
                 <button
                   onClick={handleShuffleModels}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-white/5 rounded transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-white/5 rounded transition-colors mt-2 md:mt-0"
                   title="Shuffle models randomly"
                 >
                   <svg

@@ -64,7 +64,13 @@ export function ActivityLog() {
   };
 
   return (
-    <aside className="w-80 border-l border-white/10 bg-black/40 backdrop-blur-xl flex flex-col overflow-hidden animate-slide-in-right">
+    <>
+      {/* Mobile backdrop */}
+      <div 
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+        onClick={() => setShowActivityLog(false)}
+      />
+      <aside className="fixed right-0 top-0 bottom-0 w-[85vw] max-w-[320px] md:relative md:w-80 border-l border-white/10 bg-black/95 md:bg-black/40 backdrop-blur-xl flex flex-col overflow-hidden animate-slide-in-right z-50">
       {/* Header */}
       <div className="shrink-0 px-4 py-3 border-b border-white/10 bg-gradient-to-r from-[#00f5d4]/10 to-transparent">
         <div className="flex items-center gap-2">
@@ -228,5 +234,6 @@ export function ActivityLog() {
         </div>
       )}
     </aside>
+    </>
   );
 }

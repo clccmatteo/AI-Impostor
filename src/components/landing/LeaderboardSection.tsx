@@ -140,27 +140,27 @@ export function LeaderboardSection() {
   const sortedStats = getSortedStats(currentData);
 
   return (
-    <section className="py-24 px-6 relative" id="leaderboard">
+    <section className="py-16 sm:py-24 px-4 sm:px-6 relative" id="leaderboard">
       <div className="max-w-6xl mx-auto">
         {/* Section Header */}
-        <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-black mb-4">
+        <div className="text-center mb-8 sm:mb-12">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mb-4">
             <span className="bg-gradient-to-r from-[#fee440] to-[#00f5d4] bg-clip-text text-transparent">
               🏆 Leaderboard
             </span>
           </h2>
-          <p className="text-gray-400 text-lg max-w-2xl mx-auto">
+          <p className="text-gray-400 text-base sm:text-lg max-w-2xl mx-auto px-2">
             Track AI model performance across all games
           </p>
         </div>
 
         {/* Toggle Company/Model view */}
-        <div className="flex justify-center mb-8">
+        <div className="flex justify-center mb-6 sm:mb-8">
           <div className="glass rounded-full p-1 flex gap-1">
             <button
               onClick={() => setShowModels(false)}
               className={clsx(
-                "px-6 py-2 rounded-full text-sm font-semibold transition-all",
+                "px-4 sm:px-6 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold transition-all",
                 !showModels
                   ? "bg-[#fee440] text-black"
                   : "text-gray-400 hover:text-white"
@@ -171,7 +171,7 @@ export function LeaderboardSection() {
             <button
               onClick={() => setShowModels(true)}
               className={clsx(
-                "px-6 py-2 rounded-full text-sm font-semibold transition-all",
+                "px-4 sm:px-6 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold transition-all",
                 showModels
                   ? "bg-[#fee440] text-black"
                   : "text-gray-400 hover:text-white"
@@ -183,13 +183,13 @@ export function LeaderboardSection() {
         </div>
 
         {/* Tabs */}
-        <div className="flex flex-wrap justify-center gap-2 mb-8">
+        <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2 mb-6 sm:mb-8 px-2">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={clsx(
-                "px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2",
+                "px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1 sm:gap-2",
                 activeTab === tab.id
                   ? "bg-white/10 text-white border border-[#fee440]/50"
                   : "text-gray-500 hover:text-white hover:bg-white/5"
@@ -202,37 +202,48 @@ export function LeaderboardSection() {
           <button
             onClick={fetchStats}
             disabled={loading}
-            className="px-3 py-2 rounded-lg text-gray-400 hover:text-white transition-colors disabled:opacity-50"
+            className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-gray-400 hover:text-white transition-colors disabled:opacity-50"
             title="Refresh"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
+                loading ? "animate-spin" : ""
+              }`}
+            />
           </button>
         </div>
 
         {/* Leaderboard Grid */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-12 h-12 border-2 border-[#fee440] border-t-transparent rounded-full animate-spin mb-4" />
-            <p className="text-gray-500">Loading leaderboard...</p>
+          <div className="flex flex-col items-center justify-center py-12 sm:py-20">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 border-2 border-[#fee440] border-t-transparent rounded-full animate-spin mb-4" />
+            <p className="text-gray-500 text-sm sm:text-base">
+              Loading leaderboard...
+            </p>
           </div>
         ) : sortedStats.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="text-6xl mb-4">🎮</div>
-            <p className="text-xl text-gray-400 mb-2">No games played yet</p>
-            <p className="text-gray-600">
+          <div className="flex flex-col items-center justify-center py-12 sm:py-20">
+            <div className="text-4xl sm:text-6xl mb-4">🎮</div>
+            <p className="text-lg sm:text-xl text-gray-400 mb-2">
+              No games played yet
+            </p>
+            <p className="text-gray-600 text-sm sm:text-base">
               Start your first game to see rankings!
             </p>
           </div>
         ) : (
           <>
             {/* Top 3 Podium */}
-            <div className="flex justify-center items-end gap-4 mb-12">
+            <div className="flex justify-center items-end gap-2 sm:gap-4 mb-8 sm:mb-12">
               {sortedStats.slice(0, 3).map((stat, index) => {
                 const company = COMPANIES.find((c) => c.id === stat.company);
                 const statValue = getStatValue(stat);
-                const heights = ["h-40", "h-32", "h-28"];
+                const heights = [
+                  "h-28 sm:h-40",
+                  "h-24 sm:h-32",
+                  "h-20 sm:h-28",
+                ];
                 const orders = [1, 0, 2];
-                const actualIndex = orders[index];
 
                 return (
                   <div
@@ -245,7 +256,7 @@ export function LeaderboardSection() {
                   >
                     {/* Avatar */}
                     <div
-                      className="w-16 h-16 rounded-full flex items-center justify-center text-white text-xl font-bold mb-2 shadow-lg"
+                      className="w-10 h-10 sm:w-16 sm:h-16 rounded-full flex items-center justify-center text-white text-sm sm:text-xl font-bold mb-1 sm:mb-2 shadow-lg"
                       style={{
                         backgroundColor: company?.color,
                         boxShadow: `0 0 20px ${company?.color}60`,
@@ -254,15 +265,17 @@ export function LeaderboardSection() {
                       {company?.name?.charAt(0)}
                     </div>
                     {/* Medal */}
-                    <span className="text-3xl mb-2">{MEDAL_EMOJIS[index]}</span>
+                    <span className="text-xl sm:text-3xl mb-1 sm:mb-2">
+                      {MEDAL_EMOJIS[index]}
+                    </span>
                     {/* Name */}
-                    <p className="font-bold text-white text-sm mb-1">
+                    <p className="font-bold text-white text-[10px] sm:text-sm mb-1 text-center max-w-[60px] sm:max-w-none truncate">
                       {showModels ? stat.model?.split("/")[1] : company?.name}
                     </p>
                     {/* Podium */}
                     <div
                       className={clsx(
-                        "w-24 rounded-t-lg flex flex-col items-center justify-center transition-all",
+                        "w-16 sm:w-24 rounded-t-lg flex flex-col items-center justify-center transition-all",
                         heights[index]
                       )}
                       style={{
@@ -270,14 +283,14 @@ export function LeaderboardSection() {
                         borderTop: `3px solid ${company?.color}`,
                       }}
                     >
-                      <span className="text-2xl font-bold text-white">
+                      <span className="text-lg sm:text-2xl font-bold text-white">
                         {statValue.value}
                       </span>
-                      <span className="text-xs text-gray-400">
+                      <span className="text-[9px] sm:text-xs text-gray-400">
                         {statValue.label}
                       </span>
                       {statValue.subLabel && (
-                        <span className="text-[10px] text-gray-500">
+                        <span className="text-[8px] sm:text-[10px] text-gray-500">
                           {statValue.subLabel}
                         </span>
                       )}
@@ -288,7 +301,7 @@ export function LeaderboardSection() {
             </div>
 
             {/* Rest of the rankings */}
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {sortedStats.slice(3).map((stat, index) => {
                 const company = COMPANIES.find((c) => c.id === stat.company);
                 const statValue = getStatValue(stat);
@@ -297,13 +310,13 @@ export function LeaderboardSection() {
                 return (
                   <div
                     key={stat.company + (stat.model || "")}
-                    className="game-card p-4 flex items-center gap-4 hover:scale-[1.02] transition-transform"
+                    className="game-card p-3 sm:p-4 flex items-center gap-2 sm:gap-4 hover:scale-[1.02] transition-transform"
                   >
-                    <span className="text-lg font-bold text-gray-500 w-8">
+                    <span className="text-sm sm:text-lg font-bold text-gray-500 w-6 sm:w-8">
                       #{rank}
                     </span>
                     <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shadow-md"
+                      className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-white text-xs sm:text-sm font-bold shadow-md shrink-0"
                       style={{
                         backgroundColor: company?.color,
                         boxShadow: `0 0 10px ${company?.color}40`,
@@ -312,22 +325,24 @@ export function LeaderboardSection() {
                       {company?.name?.charAt(0)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-white truncate">
+                      <p className="font-semibold text-white text-sm sm:text-base truncate">
                         {showModels ? stat.model?.split("/")[1] : company?.name}
                       </p>
                       {showModels && (
-                        <p className="text-xs text-gray-500 truncate">
+                        <p className="text-[10px] sm:text-xs text-gray-500 truncate">
                           {company?.name}
                         </p>
                       )}
                     </div>
-                    <div className="text-right">
-                      <p className="font-bold text-[#fee440]">
+                    <div className="text-right shrink-0">
+                      <p className="font-bold text-[#fee440] text-sm sm:text-base">
                         {statValue.value}
                       </p>
-                      <p className="text-xs text-gray-500">{statValue.label}</p>
+                      <p className="text-[10px] sm:text-xs text-gray-500">
+                        {statValue.label}
+                      </p>
                       {statValue.subLabel && (
-                        <p className="text-[10px] text-gray-600">
+                        <p className="text-[9px] sm:text-[10px] text-gray-600">
                           {statValue.subLabel}
                         </p>
                       )}

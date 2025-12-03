@@ -241,15 +241,15 @@ export default function GameLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Game Content */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Center Arena */}
-        <div className="flex-1 flex flex-col p-6 overflow-hidden">
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Center Arena - responsive padding */}
+        <div className="flex-1 flex flex-col p-2 sm:p-4 md:p-6 overflow-hidden">
           {children}
           {/* Control Bar - persists across routes */}
           <ControlBar />
         </div>
 
-        {/* Activity Log Sidebar */}
+        {/* Activity Log Sidebar - fixed overlay on mobile */}
         <ActivityLogClient />
       </div>
     </div>

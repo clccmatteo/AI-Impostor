@@ -664,11 +664,75 @@ html {
 /* Responsive adjustments for landing page */
 @media (max-width: 768px) {
   .landing-page h1 {
-    font-size: 2.5rem !important;
+    font-size: 2rem !important;
   }
   
   .landing-page h2 {
-    font-size: 2rem !important;
+    font-size: 1.75rem !important;
+  }
+  
+  /* Reduce animations on mobile for better performance */
+  .animate-pulse-glow {
+    animation: none;
+  }
+  
+  /* Smaller buttons on mobile */
+  .btn-primary {
+    padding: 10px 18px;
+    font-size: 0.875rem;
+  }
+  
+  .btn-secondary {
+    padding: 8px 14px;
+    font-size: 0.875rem;
+  }
+  
+  /* Adjust phase badge for mobile */
+  .phase-badge {
+    padding: 4px 10px;
+    font-size: 10px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 480px) {
+  .landing-page h1 {
+    font-size: 1.75rem !important;
+  }
+  
+  .landing-page h2 {
+    font-size: 1.5rem !important;
+  }
+  
+  /* Even smaller on very small screens */
+  .btn-primary {
+    padding: 8px 14px;
+    font-size: 0.813rem;
+  }
+  
+  .game-card {
+    border-radius: 12px;
+  }
+}
+
+/* Hide scrollbar for horizontal scroll containers on mobile */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe area padding for notched devices */
+@supports (padding: max(0px)) {
+  .safe-area-top {
+    padding-top: max(env(safe-area-inset-top), 0px);
+  }
+  
+  .safe-area-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom), 0px);
   }
 }
 

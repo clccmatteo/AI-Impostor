@@ -215,14 +215,15 @@ export function ControlBar() {
                 <button
                   onClick={handleNextStep}
                   disabled={isProcessing || isAutoPlaying}
-                  className="btn-glass disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="btn-glass disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm px-2.5 sm:px-4 py-1.5 sm:py-2"
                 >
-                  <SkipForward className="w-4 h-4" />
-                  Next Step
+                  <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <span className="hidden xs:inline">Next</span>
+                  <span className="hidden sm:inline"> Step</span>
                 </button>
                 <button
                   onClick={handleAutoPlay}
-                  className={`btn-glass flex items-center gap-2 ${
+                  className={`btn-glass flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm px-2.5 sm:px-4 py-1.5 sm:py-2 ${
                     isAutoPlaying
                       ? "border-[#f15bb5] text-[#f15bb5]"
                       : "border-[#00f5d4] text-[#00f5d4]"
@@ -230,13 +231,15 @@ export function ControlBar() {
                 >
                   {isAutoPlaying ? (
                     <>
-                      <Square className="w-4 h-4" />
-                      Stop Auto
+                      <Square className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      <span className="hidden xs:inline">Stop</span>
+                      <span className="hidden sm:inline"> Auto</span>
                     </>
                   ) : (
                     <>
-                      <Play className="w-4 h-4" />
-                      Auto Play
+                      <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      <span className="hidden xs:inline">Auto</span>
+                      <span className="hidden sm:inline"> Play</span>
                     </>
                   )}
                 </button>
@@ -246,11 +249,11 @@ export function ControlBar() {
               <button
                 onClick={handleGoToVoting}
                 disabled={isProcessing}
-                className="btn-glass disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="btn-glass disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm px-2.5 sm:px-4 py-1.5 sm:py-2"
               >
-                <Vote className="w-4 h-4" />
-                Go to Voting
-                <ChevronRight className="w-4 h-4" />
+                <Vote className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span>Vote</span>
+                <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
             )}
           </>
@@ -261,10 +264,10 @@ export function ControlBar() {
           <button
             onClick={handleProcessVoteResults}
             disabled={isProcessing}
-            className="btn-glass disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="btn-glass disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm px-2.5 sm:px-4 py-1.5 sm:py-2"
           >
-            Continue to Results
-            <ChevronRight className="w-4 h-4" />
+            <span className="hidden sm:inline">Continue to </span>Results
+            <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         ) : null;
 
@@ -272,10 +275,11 @@ export function ControlBar() {
         return (
           <button
             onClick={handlePlayAgain}
-            className="btn-glass flex items-center gap-2"
+            className="btn-glass flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm px-2.5 sm:px-4 py-1.5 sm:py-2"
           >
-            <RefreshCw className="w-4 h-4" />
-            Play Again
+            <RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span className="hidden xs:inline">Play</span>
+            <span className="hidden sm:inline"> Again</span>
           </button>
         );
 
@@ -284,44 +288,46 @@ export function ControlBar() {
     }
   };
 
-  // Render status messages (right side)
+  // Render status messages (below buttons on mobile, right side on desktop)
   const renderStatusMessage = () => {
     if (!gameState) return null;
 
     switch (gameState.phase) {
       case "setup":
         return (
-          <div className="status-message status-message-visible">
-            <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-            <span>Initializing game...</span>
+          <div className="status-message status-message-visible text-xs sm:text-sm">
+            <span className="w-3 h-3 sm:w-4 sm:h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+            <span>Initializing...</span>
           </div>
         );
 
       case "describing":
         return (
           <div
-            className={`status-message ${
+            className={`status-message text-xs sm:text-sm ${
               isProcessing ? "status-message-visible" : ""
             }`}
           >
-            <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-            <span>Generating clue...</span>
+            <span className="w-3 h-3 sm:w-4 sm:h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+            <span className="hidden sm:inline">Generating clue...</span>
+            <span className="sm:hidden">Loading...</span>
           </div>
         );
 
       case "voting":
         if (!showVoteResults) {
           return (
-            <div className="status-message status-message-visible text-[#9b5de5]">
-              <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-              <span>Revealing votes...</span>
+            <div className="status-message status-message-visible text-[#9b5de5] text-xs sm:text-sm">
+              <span className="w-3 h-3 sm:w-4 sm:h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+              <span className="hidden sm:inline">Revealing votes...</span>
+              <span className="sm:hidden">Voting...</span>
             </div>
           );
         }
         if (isProcessing) {
           return (
-            <div className="status-message status-message-visible">
-              <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+            <div className="status-message status-message-visible text-xs sm:text-sm">
+              <span className="w-3 h-3 sm:w-4 sm:h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
               <span>Processing...</span>
             </div>
           );
@@ -334,12 +340,13 @@ export function ControlBar() {
         // result page before phase/state fully syncs.
         if (pathname?.endsWith("/guessing")) {
           return (
-            <div className="status-message status-message-visible text-[#fee440]">
-              <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-              <span>
+            <div className="status-message status-message-visible text-[#fee440] text-xs sm:text-sm">
+              <span className="w-3 h-3 sm:w-4 sm:h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+              <span className="hidden sm:inline">
                 {impostorCompany?.name || "Impostor"} is making their final
                 guess...
               </span>
+              <span className="sm:hidden">Guessing...</span>
             </div>
           );
         }
@@ -356,15 +363,15 @@ export function ControlBar() {
     gameState?.phase === "result";
 
   return (
-    <div className="shrink-0 p-4">
-      <div className="relative flex items-center justify-center min-h-[48px]">
+    <div className="shrink-0 p-2 sm:p-4">
+      <div className="relative flex flex-col sm:flex-row items-center justify-center min-h-[40px] sm:min-h-[48px] gap-2 sm:gap-0">
         {/* Centered buttons */}
-        <div className="flex items-center justify-center gap-4">
+        <div className="flex items-center justify-center gap-2 sm:gap-4 flex-wrap">
           {renderButtons()}
         </div>
 
-        {/* Right-aligned status messages */}
-        <div className="absolute right-0 top-1/2 -translate-y-1/2">
+        {/* Status messages - below on mobile, right side on desktop */}
+        <div className="sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2">
           {renderStatusMessage()}
         </div>
       </div>

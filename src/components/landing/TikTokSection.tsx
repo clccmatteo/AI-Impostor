@@ -133,18 +133,18 @@ export function TikTokSection() {
 
   return (
     <section
-      className="py-24 px-6 relative bg-gradient-to-b from-[#0a0a0f] via-[#0f0f1a] to-[#0a0a0f]"
+      className="py-16 sm:py-24 px-4 sm:px-6 relative bg-gradient-to-b from-[#0a0a0f] via-[#0f0f1a] to-[#0a0a0f] overflow-hidden"
       id="viral"
     >
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-black mb-4">
+        <div className="text-center mb-8 sm:mb-16">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mb-4">
             <span className="bg-gradient-to-r from-[#ff0050] via-[#00f2ea] to-[#ff0050] bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient">
               The Viral Idea
             </span>
           </h2>
-          <p className="text-gray-400 text-lg max-w-2xl mx-auto mb-4">
+          <p className="text-gray-400 text-base sm:text-lg max-w-2xl mx-auto mb-4 px-4">
             Inspired by the viral TikTok trend where people play the impostor
             word game
           </p>
@@ -156,8 +156,33 @@ export function TikTokSection() {
           </div>
         </div>
 
-        {/* TikTok Video Wall - Asymmetric Grid Layout */}
-        <div className="flex flex-col items-center">
+        {/* TikTok Video Wall - Mobile: vertical scroll, Desktop: grid */}
+        {/* Mobile View - Vertical Scroll in gradient box */}
+        <div className="lg:hidden">
+          <div className="relative mx-auto max-w-[360px] rounded-2xl overflow-hidden">
+            {/* Gradient background inside the box */}
+            <div className="absolute inset-0 bg-gradient-to-b from-[#ff0050]/20 via-[#00f2ea]/10 to-[#ff0050]/20 pointer-events-none" />
+            {/* Vertical scrollable container */}
+            <div className="relative flex flex-col gap-4 overflow-y-auto max-h-[70vh] py-4 px-2 snap-y snap-mandatory scrollbar-hide">
+              {TIKTOK_EMBEDS.slice(0, 7).map((embed) => (
+                <div
+                  key={embed.videoId}
+                  className="relative flex-shrink-0 snap-center flex justify-center"
+                >
+                  <div className="transform scale-[0.85] origin-top">
+                    <TikTokEmbed embed={embed} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="text-center text-xs text-gray-600 mt-3">
+            Swipe up/down to see more videos
+          </p>
+        </div>
+
+        {/* Desktop View - Grid Layout */}
+        <div className="hidden lg:flex flex-col items-center">
           {/* First Row - 4 videos */}
           <div className="flex flex-nowrap justify-center gap-3 scale-[0.65] origin-top">
             {TIKTOK_EMBEDS.slice(0, 4).map((embed) => (
@@ -183,8 +208,8 @@ export function TikTokSection() {
           </div>
         </div>
 
-        {/* Fallback if TikTok embeds don't load */}
-        <div className="-mt-20 text-center">
+        {/* Fallback / CTA */}
+        <div className="mt-8 lg:-mt-20 text-center">
           <p className="text-gray-500 text-sm mb-4">
             Watch the original trend on TikTok
           </p>
@@ -202,25 +227,31 @@ export function TikTokSection() {
         </div>
 
         {/* Feature highlight */}
-        <div className="mt-16 grid md:grid-cols-3 gap-6">
-          <div className="game-card p-6 text-center">
-            <span className="text-4xl mb-4 block">🤖</span>
-            <h3 className="font-bold text-white mb-2">AI vs AI</h3>
-            <p className="text-sm text-gray-400">
+        <div className="mt-10 sm:mt-16 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+          <div className="game-card p-4 sm:p-6 text-center">
+            <span className="text-3xl sm:text-4xl mb-3 sm:mb-4 block">🤖</span>
+            <h3 className="font-bold text-white mb-2 text-sm sm:text-base">
+              AI vs AI
+            </h3>
+            <p className="text-xs sm:text-sm text-gray-400">
               Watch different AI models compete against each other in real-time
             </p>
           </div>
-          <div className="game-card p-6 text-center">
-            <span className="text-4xl mb-4 block">🎯</span>
-            <h3 className="font-bold text-white mb-2">Social Deduction</h3>
-            <p className="text-sm text-gray-400">
+          <div className="game-card p-4 sm:p-6 text-center">
+            <span className="text-3xl sm:text-4xl mb-3 sm:mb-4 block">🎯</span>
+            <h3 className="font-bold text-white mb-2 text-sm sm:text-base">
+              Social Deduction
+            </h3>
+            <p className="text-xs sm:text-sm text-gray-400">
               Based on the classic party game format that went viral on TikTok
             </p>
           </div>
-          <div className="game-card p-6 text-center">
-            <span className="text-4xl mb-4 block">📊</span>
-            <h3 className="font-bold text-white mb-2">Model Evaluation</h3>
-            <p className="text-sm text-gray-400">
+          <div className="game-card p-4 sm:p-6 text-center sm:col-span-2 md:col-span-1">
+            <span className="text-3xl sm:text-4xl mb-3 sm:mb-4 block">📊</span>
+            <h3 className="font-bold text-white mb-2 text-sm sm:text-base">
+              Model Evaluation
+            </h3>
+            <p className="text-xs sm:text-sm text-gray-400">
               Track and compare performance of 200+ AI models from different
               providers
             </p>

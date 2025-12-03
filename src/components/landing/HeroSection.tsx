@@ -45,7 +45,7 @@ export function HeroSection({
   );
 
   return (
-    <section className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden py-20">
+    <section className="min-h-screen flex flex-col items-center justify-center relative py-20">
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#0a0a0f] via-[#0d0d1a] to-[#0a0a0f]" />
 

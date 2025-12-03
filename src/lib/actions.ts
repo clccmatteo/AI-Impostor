@@ -776,33 +776,33 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
       (game.winner === "impostor" && isImpostor) ||
       (game.winner === "players" && !isImpostor);
 
-    // Calculate points based on new logic
+    // Calculate points based on new scoring system
     let points = 0;
 
     if (game.winner === "impostor") {
       if (isImpostor) {
         // Impostor wins
         if (game.win_reason === "impostor_not_identified") {
-          points = 40; // Impostor not identified
+          points = 3; // Impostor wins avoiding votes
         } else if (game.win_reason === "impostor_guessed_word") {
-          points = 20; // Impostor guessed the word
+          points = 2; // Impostor caught but guesses the word
         }
       } else {
         // Player loses when impostor wins
         points = 0; // Base points
         if (agent.voted_impostor) {
-          points += 5; // Bonus for voting impostor correctly
+          points += 2; // Player votes for impostor correctly
         }
       }
     } else if (game.winner === "players") {
       if (isImpostor) {
-        // Impostor loses
+        // Impostor loses (caught and fails to guess)
         points = 0;
       } else {
-        // Player wins
-        points = 10; // Base points
+        // Player wins - impostor caught and failed
+        points = 1; // Base points for all players
         if (agent.voted_impostor) {
-          points += 10; // Bonus for voting impostor correctly (total 20)
+          points += 2; // Bonus for voting impostor correctly (total 3)
         }
       }
     }
@@ -812,6 +812,17 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
       .from("agents")
       .update({ points_earned: points })
       .eq("id", agent.id);
+
+    // Track impostor caught and guess statistics
+    // impostor_caught: when impostor was voted out (had chance to guess), regardless of whether they guessed correctly
+    const impostorCaught =
+      isImpostor &&
+      (game.win_reason === "impostor_identified_and_failed" ||
+        game.win_reason === "impostor_guessed_word")
+        ? 1
+        : 0;
+    const impostorGuessedCorrect =
+      isImpostor && game.win_reason === "impostor_guessed_word" ? 1 : 0;
 
     // Upsert player stats (by company)
     const { data: existing } = await supabase
@@ -830,6 +841,9 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
           player_wins: existing.player_wins + (!isImpostor && won ? 1 : 0),
           impostor_games: existing.impostor_games + (isImpostor ? 1 : 0),
           player_games: existing.player_games + (!isImpostor ? 1 : 0),
+          impostor_caught: existing.impostor_caught + impostorCaught,
+          impostor_guessed_correct:
+            existing.impostor_guessed_correct + impostorGuessedCorrect,
           total_points: existing.total_points + points,
         })
         .eq("company", agent.company);
@@ -842,6 +856,8 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
         player_wins: !isImpostor && won ? 1 : 0,
         impostor_games: isImpostor ? 1 : 0,
         player_games: !isImpostor ? 1 : 0,
+        impostor_caught: impostorCaught,
+        impostor_guessed_correct: impostorGuessedCorrect,
         accuracy_score: 0,
         total_points: points,
       });
@@ -865,6 +881,9 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
           player_wins: existingModel.player_wins + (!isImpostor && won ? 1 : 0),
           impostor_games: existingModel.impostor_games + (isImpostor ? 1 : 0),
           player_games: existingModel.player_games + (!isImpostor ? 1 : 0),
+          impostor_caught: existingModel.impostor_caught + impostorCaught,
+          impostor_guessed_correct:
+            existingModel.impostor_guessed_correct + impostorGuessedCorrect,
           total_points: existingModel.total_points + points,
         })
         .eq("model", agent.model);
@@ -878,6 +897,8 @@ export async function updatePlayerStats(gameId: string): Promise<void> {
         player_wins: !isImpostor && won ? 1 : 0,
         impostor_games: isImpostor ? 1 : 0,
         player_games: !isImpostor ? 1 : 0,
+        impostor_caught: impostorCaught,
+        impostor_guessed_correct: impostorGuessedCorrect,
         accuracy_score: 0,
         total_points: points,
       });
@@ -918,33 +939,33 @@ export async function getGameResult(
       if (isImpostor) {
         // Impostor wins
         if (game.win_reason === "impostor_not_identified") {
-          points = 40;
-          reason = "🎭 Avoided detection!";
+          points = 3;
+          reason = "🎭 Avoided detection! (+3)";
         } else if (game.win_reason === "impostor_guessed_word") {
-          points = 20;
-          reason = "🎯 Guessed the word!";
+          points = 2;
+          reason = "🎯 Guessed the word! (+2)";
         }
       } else {
         // Player loses when impostor wins
         points = 0;
         reason = "😵 Fooled by impostor";
         if (agent.voted_impostor) {
-          points += 5;
-          reason = "😵 Fooled, but voted correctly (+5)";
+          points += 2;
+          reason = "🗳️ Voted correctly (+2)";
         }
       }
     } else if (game.winner === "players") {
       if (isImpostor) {
         // Impostor loses
         points = 0;
-        reason = "🔍 Caught by players";
+        reason = "🔍 Caught and failed";
       } else {
         // Player wins
-        points = 10;
-        reason = "🏆 Found the impostor!";
+        points = 1;
+        reason = "🏆 Impostor caught (+1)";
         if (agent.voted_impostor) {
-          points += 10;
-          reason = "🏆 Found & voted impostor! (+10)";
+          points += 2;
+          reason = "🏆 Caught & voted! (+3)";
         }
       }
     }

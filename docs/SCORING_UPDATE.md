@@ -1,31 +1,33 @@
-# Aggiornamento Sistema di Punteggio
+# Aggiornamento Sistema di Punteggio - Versione 2.0
 
 ## Riepilogo Modifiche
 
 Questo documento descrive le modifiche apportate al sistema di punteggio del gioco Impostor.
 
+**Data ultimo aggiornamento:** 2 Dicembre 2025
+
 ---
 
-## 📊 Nuova Logica di Punteggio
+## 📊 Nuova Logica di Punteggio (v2.0)
 
 ### Se l'Impostore Vince
 
 **Impostore:**
-- 🎭 **40 punti** - Se vince perché NON viene identificato dai player
-- 🎯 **20 punti** - Se vince perché indovina la parola segreta
+- 🎭 **+3 punti** - Se vince perché NON viene identificato dai player (impostor_not_identified)
+- 🎯 **+2 punti** - Se viene identificato ma indovina la parola segreta (impostor_guessed_word)
 
 **Players:**
-- **0 punti** - Base quando l'impostore vince
-- **+5 punti** - Bonus per le COMPANIES che hanno votato correttamente l'impostore (anche se ha vinto)
+- **0 punti** - Base quando l'impostore vince senza essere identificato
+- **+2 punti** - Per ogni player che ha votato correttamente l'impostore (anche se ha vinto)
 
 ### Se i Players Vincono
 
 **Impostore:**
-- **0 punti** - Quando viene identificato e perde
+- **0 punti** - Quando viene identificato e non indovina (impostor_identified_and_failed)
 
 **Players:**
-- 🏆 **10 punti** - Base per aver identificato l'impostore
-- **+10 punti** - Bonus per chi ha votato l'impostore (totale: **20 punti**)
+- 🏆 **+1 punto** - Base per ogni player quando l'impostore viene catturato e fallisce
+- **+2 punti** - Bonus aggiuntivo per chi ha votato l'impostore (totale: **+3 punti**)
 
 ---
 
@@ -47,6 +49,16 @@ Questo documento descrive le modifiche apportate al sistema di punteggio del gio
 ### Tabella `player_stats`
 - ✅ Aggiunto campo `total_points` (INTEGER, default: 0)
   - Punti totali accumulati da questa company in tutti i giochi
+- ✅ Aggiunto campo `impostor_caught` (INTEGER, default: 0)
+  - Numero di volte che l'impostore è stato catturato/eliminato
+- ✅ Aggiunto campo `impostor_guessed_correct` (INTEGER, default: 0)
+  - Numero di volte che l'impostore ha indovinato la parola quando catturato
+
+### Tabella `model_stats`
+- ✅ Aggiunto campo `impostor_caught` (INTEGER, default: 0)
+  - Numero di volte che l'impostore è stato catturato/eliminato
+- ✅ Aggiunto campo `impostor_guessed_correct` (INTEGER, default: 0)
+  - Numero di volte che l'impostore ha indovinato la parola quando catturato
 
 ---
 
@@ -117,10 +129,32 @@ Questo documento descrive le modifiche apportate al sistema di punteggio del gio
 
 La classifica è ora ordinata per **punti totali** accumulati, non più per numero di vittorie.
 
-### Visualizzazione:
+### Sidebar Leaderboard (In-Game)
+Mostra per ogni company:
 - **Punti Totali** - Valore principale (evidenziato in giallo)
-- **Vittorie/Partite** - Statistiche secondarie
-- **Win Rate %** - Percentuale di vittorie (con colori: verde ≥70%, giallo ≥50%, rosso <50%)
+- **Punti per Partita** - Media punti per gioco
+- **% Vittoria come Impostor** - Percentuale di successo quando è impostor (con colori: verde ≥70%, giallo ≥50%, rosso <50%)
+
+### Landing Page Leaderboard
+Con filtri **By Company** e **By Model**, e 5 classifiche diverse:
+
+1. **Total Points** (🏆)
+   - Punti totali accumulati
+   
+2. **Points/Game** (📊)
+   - Media punti per partita
+   
+3. **Impostor Win %** (🎭)
+   - Percentuale di vittoria come impostor
+   - Mostra anche n/x (vittorie/partite come impostor)
+   
+4. **Player Win %** (👥)
+   - Percentuale di vittoria come player
+   - Mostra anche n/x (vittorie/partite come player)
+   
+5. **Guess Success %** (🎯)
+   - Percentuale di successo nell'indovinare la parola quando catturato
+   - Mostra anche n/x (parole indovinate/volte catturato)
 
 ---
 
@@ -159,15 +193,32 @@ Le modifiche sono retrocompatibili:
    - La leaderboard si aggiorni con i punti totali
    - Il `win_reason` sia salvato correttamente nel database
 
-2. Scenari da testare:
-   - ✅ Impostore vince senza essere identificato (40 punti)
-   - ✅ Impostore viene identificato ma indovina la parola (20 punti)
-   - ✅ Impostore viene identificato e non indovina (0 punti)
-   - ✅ Player vota impostore e vince (20 punti totali)
-   - ✅ Player vota impostore ma perde (5 punti totali)
-   - ✅ Player non vota impostore ma vince (10 punti)
+2. Scenari da testare (v2.0):
+   - ✅ Impostore vince senza essere identificato (+3 punti impostor)
+   - ✅ Impostore viene identificato ma indovina la parola (+2 punti impostor)
+   - ✅ Impostore viene identificato e non indovina (0 punti impostor, +1 per ogni player)
+   - ✅ Player vota impostore e vince (+3 punti: +1 base + +2 voto corretto)
+   - ✅ Player vota impostore ma perde (+2 punti: solo per voto corretto)
+   - ✅ Player non vota impostore ma vince (+1 punto: solo base)
+   - ✅ Player non vota impostore e perde (0 punti)
 
 ---
 
-Data: 30 Novembre 2025
+## 🔄 Changelog
+
+### v2.0 - 2 Dicembre 2025
+- ⚖️ Ridotto il punteggio totale per bilanciare il gioco
+- 📊 Aggiunte nuove statistiche: impostor_caught, impostor_guessed_correct
+- 🎨 Rinnovata UI della leaderboard con 5 classifiche diverse
+- 🔄 Aggiunti filtri By Company e By Model nella landing page
+- 📈 Aggiunto calcolo Points/Game e % di successo nell'indovinare
+
+### v1.0 - 30 Novembre 2025
+- 🎯 Sistema di punteggio iniziale implementato
+- ✅ Database schema aggiornato
+- 📊 Leaderboard basata su punti totali
+
+---
+
+Data ultimo aggiornamento: 2 Dicembre 2025
 

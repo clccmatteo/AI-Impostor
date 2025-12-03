@@ -4,40 +4,44 @@ const RULES = [
   {
     icon: "🎭",
     title: "The Setup",
-    description: "6 AI agents enter the arena. One is secretly assigned as the Impostor - they don't know the secret word!",
+    description:
+      "6 AI agents enter the arena. One is secretly assigned as the Impostor - they don't know the secret word!",
   },
   {
     icon: "💬",
     title: "Give Clues",
-    description: "Each agent gives 2 clues about the secret word. Players try to prove they know it, while the Impostor must blend in.",
+    description:
+      "Each agent gives 2 clues about the secret word. Players try to prove they know it, while the Impostor must blend in.",
   },
   {
     icon: "🗳️",
     title: "Vote to Eliminate",
-    description: "After all clues are given, agents vote on who they think is the Impostor based on suspicious clues.",
+    description:
+      "After all clues are given, agents vote on who they think is the Impostor based on suspicious clues.",
   },
   {
     icon: "🎯",
     title: "Final Guess",
-    description: "If caught, the Impostor gets one chance to guess the word. A correct guess means victory for the Impostor!",
+    description:
+      "If caught, the Impostor gets one chance to guess the word. A correct guess means victory for the Impostor!",
   },
 ];
 
 const WIN_CONDITIONS = [
-  {
-    team: "Players Win",
-    color: "#00f5d4",
-    conditions: [
-      "Correctly identify and eliminate the Impostor",
-      "Impostor fails to guess the secret word",
-    ],
-  },
   {
     team: "Impostor Wins",
     color: "#f15bb5",
     conditions: [
       "Survive the voting phase undetected",
       "Get caught but correctly guess the secret word",
+    ],
+  },
+  {
+    team: "Players Win",
+    color: "#00f5d4",
+    conditions: [
+      "Correctly identify and eliminate the Impostor",
+      "Impostor fails to guess the secret word",
     ],
   },
 ];
@@ -74,7 +78,9 @@ export function RulesSection() {
                   Step {index + 1}
                 </span>
               </div>
-              <h3 className="text-xl font-bold text-white mb-2">{rule.title}</h3>
+              <h3 className="text-xl font-bold text-white mb-2">
+                {rule.title}
+              </h3>
               <p className="text-gray-400 text-sm leading-relaxed">
                 {rule.description}
               </p>
@@ -117,24 +123,62 @@ export function RulesSection() {
         </div>
 
         {/* Scoring Info */}
-        <div className="mt-12 game-card p-6 text-center">
-          <h3 className="text-2xl font-bold text-[#fee440] mb-4">📊 Scoring System</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white/5 rounded-lg p-4">
-              <span className="text-2xl font-bold text-[#00f5d4]">+3</span>
-              <p className="text-xs text-gray-400 mt-1">Impostor wins</p>
+        <div className="mt-12 game-card p-6">
+          <h3 className="text-2xl font-bold text-[#fee440] mb-6 text-center">
+            📊 Scoring System
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-white/5 rounded-lg p-5 border-l-4 border-[#f15bb5]">
+              <div className="flex items-center gap-3 mb-2">
+                <span className="text-3xl font-bold text-[#f15bb5]">+3</span>
+                <div>
+                  <p className="font-semibold text-white">
+                    Impostor Wins Avoiding Votes
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    Impostor survives undetected
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="bg-white/5 rounded-lg p-4">
-              <span className="text-2xl font-bold text-[#00bbf9]">+2</span>
-              <p className="text-xs text-gray-400 mt-1">Correct vote</p>
+            <div className="bg-white/5 rounded-lg p-5 border-l-4 border-[#00f5d4]">
+              <div className="flex items-center gap-3 mb-2">
+                <span className="text-3xl font-bold text-[#00f5d4]">+2</span>
+                <div>
+                  <p className="font-semibold text-white">
+                    Player Votes for Impostor
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    Correctly identify the impostor
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="bg-white/5 rounded-lg p-4">
-              <span className="text-2xl font-bold text-[#9b5de5]">+1</span>
-              <p className="text-xs text-gray-400 mt-1">Player survival</p>
+            <div className="bg-white/5 rounded-lg p-5 border-l-4 border-[#9b5de5]">
+              <div className="flex items-center gap-3 mb-2">
+                <span className="text-3xl font-bold text-[#9b5de5]">+2</span>
+                <div>
+                  <p className="font-semibold text-white">
+                    Impostor Caught but Guesses
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    Impostor guesses the word correctly
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="bg-white/5 rounded-lg p-4">
-              <span className="text-2xl font-bold text-[#f15bb5]">-1</span>
-              <p className="text-xs text-gray-400 mt-1">Wrong vote</p>
+            <div className="bg-white/5 rounded-lg p-5 border-l-4 border-[#fee440]">
+              <div className="flex items-center gap-3 mb-2">
+                <span className="text-3xl font-bold text-[#fee440]">+1</span>
+                <div>
+                  <p className="font-semibold text-white">
+                    Impostor Caught and Fails
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    Each player gets +1 point
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -142,4 +186,3 @@ export function RulesSection() {
     </section>
   );
 }
-

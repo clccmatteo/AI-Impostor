@@ -7,14 +7,19 @@ import { clsx } from "clsx";
 
 const MEDAL_EMOJIS = ["🥇", "🥈", "🥉"];
 
-type LeaderboardTab = "points" | "impostor" | "player" | "accuracy" | "games";
+type LeaderboardTab =
+  | "points"
+  | "ppg"
+  | "impostor_win_rate"
+  | "player_win_rate"
+  | "guess_rate";
 
 const TABS: { id: LeaderboardTab; label: string; icon: string }[] = [
   { id: "points", label: "Total Points", icon: "🏆" },
-  { id: "impostor", label: "Impostor Wins", icon: "🎭" },
-  { id: "player", label: "Player Wins", icon: "👥" },
-  { id: "accuracy", label: "Accuracy", icon: "🎯" },
-  { id: "games", label: "Games Played", icon: "🎮" },
+  { id: "ppg", label: "Points/Game", icon: "📊" },
+  { id: "impostor_win_rate", label: "Impostor Win %", icon: "🎭" },
+  { id: "player_win_rate", label: "Player Win %", icon: "👥" },
+  { id: "guess_rate", label: "Guess Success %", icon: "🎯" },
 ];
 
 export function LeaderboardSection() {
@@ -27,7 +32,9 @@ export function LeaderboardSection() {
   const fetchStats = useCallback(async () => {
     setLoading(true);
     try {
-      const { getLeaderboard, getModelLeaderboard } = await import("@/lib/actions");
+      const { getLeaderboard, getModelLeaderboard } = await import(
+        "@/lib/actions"
+      );
       const [companyData, modelData] = await Promise.all([
         getLeaderboard(),
         getModelLeaderboard(),
@@ -47,14 +54,38 @@ export function LeaderboardSection() {
 
   const getSortedStats = (data: any[]) => {
     switch (activeTab) {
-      case "impostor":
-        return [...data].sort((a, b) => b.impostor_wins - a.impostor_wins);
-      case "player":
-        return [...data].sort((a, b) => b.player_wins - a.player_wins);
-      case "accuracy":
-        return [...data].sort((a, b) => (b.accuracy_score || 0) - (a.accuracy_score || 0));
-      case "games":
-        return [...data].sort((a, b) => b.total_games - a.total_games);
+      case "ppg":
+        return [...data].sort((a, b) => {
+          const aPPG = a.total_games > 0 ? a.total_points / a.total_games : 0;
+          const bPPG = b.total_games > 0 ? b.total_points / b.total_games : 0;
+          return bPPG - aPPG;
+        });
+      case "impostor_win_rate":
+        return [...data].sort((a, b) => {
+          const aRate =
+            a.impostor_games > 0 ? a.impostor_wins / a.impostor_games : 0;
+          const bRate =
+            b.impostor_games > 0 ? b.impostor_wins / b.impostor_games : 0;
+          return bRate - aRate;
+        });
+      case "player_win_rate":
+        return [...data].sort((a, b) => {
+          const aRate = a.player_games > 0 ? a.player_wins / a.player_games : 0;
+          const bRate = b.player_games > 0 ? b.player_wins / b.player_games : 0;
+          return bRate - aRate;
+        });
+      case "guess_rate":
+        return [...data].sort((a, b) => {
+          const aRate =
+            a.impostor_caught > 0
+              ? a.impostor_guessed_correct / a.impostor_caught
+              : 0;
+          const bRate =
+            b.impostor_caught > 0
+              ? b.impostor_guessed_correct / b.impostor_caught
+              : 0;
+          return bRate - aRate;
+        });
       default:
         return [...data].sort((a, b) => b.total_points - a.total_points);
     }
@@ -62,14 +93,44 @@ export function LeaderboardSection() {
 
   const getStatValue = (stat: any) => {
     switch (activeTab) {
-      case "impostor":
-        return { value: stat.impostor_wins, label: "wins" };
-      case "player":
-        return { value: stat.player_wins, label: "wins" };
-      case "accuracy":
-        return { value: `${Math.round(stat.accuracy_score || 0)}%`, label: "accuracy" };
-      case "games":
-        return { value: stat.total_games, label: "games" };
+      case "ppg":
+        const ppg =
+          stat.total_games > 0
+            ? (stat.total_points / stat.total_games).toFixed(2)
+            : "0.00";
+        return { value: ppg, label: "pts/game" };
+      case "impostor_win_rate":
+        const iWinRate =
+          stat.impostor_games > 0
+            ? Math.round((stat.impostor_wins / stat.impostor_games) * 100)
+            : 0;
+        return {
+          value: `${iWinRate}%`,
+          label: `${stat.impostor_wins}/${stat.impostor_games}`,
+          subLabel: "impostor",
+        };
+      case "player_win_rate":
+        const pWinRate =
+          stat.player_games > 0
+            ? Math.round((stat.player_wins / stat.player_games) * 100)
+            : 0;
+        return {
+          value: `${pWinRate}%`,
+          label: `${stat.player_wins}/${stat.player_games}`,
+          subLabel: "player",
+        };
+      case "guess_rate":
+        const guessRate =
+          stat.impostor_caught > 0
+            ? Math.round(
+                (stat.impostor_guessed_correct / stat.impostor_caught) * 100
+              )
+            : 0;
+        return {
+          value: `${guessRate}%`,
+          label: `${stat.impostor_guessed_correct}/${stat.impostor_caught}`,
+          subLabel: "guessed",
+        };
       default:
         return { value: stat.total_points, label: "pts" };
     }
@@ -158,7 +219,9 @@ export function LeaderboardSection() {
           <div className="flex flex-col items-center justify-center py-20">
             <div className="text-6xl mb-4">🎮</div>
             <p className="text-xl text-gray-400 mb-2">No games played yet</p>
-            <p className="text-gray-600">Start your first game to see rankings!</p>
+            <p className="text-gray-600">
+              Start your first game to see rankings!
+            </p>
           </div>
         ) : (
           <>
@@ -167,7 +230,7 @@ export function LeaderboardSection() {
               {sortedStats.slice(0, 3).map((stat, index) => {
                 const company = COMPANIES.find((c) => c.id === stat.company);
                 const statValue = getStatValue(stat);
-                const heights = ["h-32", "h-40", "h-28"];
+                const heights = ["h-40", "h-32", "h-28"];
                 const orders = [1, 0, 2];
                 const actualIndex = orders[index];
 
@@ -213,6 +276,11 @@ export function LeaderboardSection() {
                       <span className="text-xs text-gray-400">
                         {statValue.label}
                       </span>
+                      {statValue.subLabel && (
+                        <span className="text-[10px] text-gray-500">
+                          {statValue.subLabel}
+                        </span>
+                      )}
                     </div>
                   </div>
                 );
@@ -254,8 +322,15 @@ export function LeaderboardSection() {
                       )}
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-[#fee440]">{statValue.value}</p>
+                      <p className="font-bold text-[#fee440]">
+                        {statValue.value}
+                      </p>
                       <p className="text-xs text-gray-500">{statValue.label}</p>
+                      {statValue.subLabel && (
+                        <p className="text-[10px] text-gray-600">
+                          {statValue.subLabel}
+                        </p>
+                      )}
                     </div>
                   </div>
                 );
@@ -267,4 +342,3 @@ export function LeaderboardSection() {
     </section>
   );
 }
-

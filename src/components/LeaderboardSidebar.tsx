@@ -27,8 +27,8 @@ export const LeaderboardSidebar = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // Sort by wins descending
-  const sortedStats = [...stats].sort((a, b) => b.wins - a.wins);
+  // Sort by total points descending
+  const sortedStats = [...stats].sort((a, b) => b.total_points - a.total_points);
 
   return (
     <aside className="w-72 border-r border-slate-200 bg-gradient-to-b from-slate-50 to-white p-4 hidden md:block overflow-y-auto">
@@ -57,10 +57,14 @@ export const LeaderboardSidebar = () => {
         <div className="space-y-2">
           {sortedStats.map((stat, index) => {
             const company = COMPANIES.find((c) => c.id === stat.company);
-            const winRate =
-              stat.total_games > 0
-                ? Math.round((stat.wins / stat.total_games) * 100)
+            const impostorWinRate =
+              stat.impostor_games > 0
+                ? Math.round((stat.impostor_wins / stat.impostor_games) * 100)
                 : 0;
+            const pointsPerGame = 
+              stat.total_games > 0 
+                ? (stat.total_points / stat.total_games).toFixed(1)
+                : "0.0";
 
             return (
               <div
@@ -87,18 +91,15 @@ export const LeaderboardSidebar = () => {
                       {company?.name || stat.company}
                     </p>
                     <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <span className="flex items-center gap-1">
-                        <span className="text-emerald-500">✓</span>
-                        {stat.wins}W
+                      <span className="flex items-center gap-1 font-bold text-amber-600">
+                        🏆 {stat.total_points || 0}
                       </span>
                       <span>·</span>
-                      <span>{stat.total_games}G</span>
-                      <span>·</span>
-                      <span>{winRate}%</span>
+                      <span>{pointsPerGame}/game</span>
                     </div>
                   </div>
 
-                  {/* Win Rate Ring */}
+                  {/* Impostor Win Rate Ring */}
                   <div className="relative w-10 h-10">
                     <svg className="w-10 h-10 transform -rotate-90">
                       <circle
@@ -116,12 +117,12 @@ export const LeaderboardSidebar = () => {
                         stroke={company?.color || "#10b981"}
                         strokeWidth="4"
                         fill="none"
-                        strokeDasharray={`${winRate} 100`}
+                        strokeDasharray={`${impostorWinRate} 100`}
                         strokeLinecap="round"
                       />
                     </svg>
                     <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-slate-700">
-                      {winRate}
+                      {impostorWinRate}
                     </span>
                   </div>
                 </div>
@@ -129,10 +130,10 @@ export const LeaderboardSidebar = () => {
                 {/* Role breakdown */}
                 <div className="mt-2 flex gap-2 text-xs">
                   <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-full">
-                    🎯 {stat.player_wins || 0} player
+                    👥 {stat.player_wins || 0}/{stat.player_games || 0}
                   </span>
                   <span className="px-2 py-0.5 bg-red-50 text-red-700 rounded-full">
-                    🎭 {stat.impostor_wins || 0} impostor
+                    🎭 {stat.impostor_wins || 0}/{stat.impostor_games || 0}
                   </span>
                 </div>
               </div>
@@ -144,7 +145,7 @@ export const LeaderboardSidebar = () => {
       {/* Legend */}
       <div className="mt-6 pt-4 border-t border-slate-100">
         <p className="text-xs text-slate-400 text-center">
-          W = Wins · G = Games · % = Win Rate
+          Ring = Impostor Win % · Points/Game shown
         </p>
       </div>
     </aside>

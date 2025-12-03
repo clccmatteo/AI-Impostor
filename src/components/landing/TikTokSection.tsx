@@ -184,7 +184,7 @@ export function TikTokSection() {
         </div>
 
         {/* Fallback if TikTok embeds don't load */}
-        <div className="mt-12 text-center">
+        <div className="-mt-20 text-center">
           <p className="text-gray-500 text-sm mb-4">
             Watch the original trend on TikTok
           </p>

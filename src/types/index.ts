@@ -64,6 +64,8 @@ export interface PlayerStats {
   player_wins: number
   impostor_games: number
   player_games: number
+  impostor_caught: number
+  impostor_guessed_correct: number
   accuracy_score: number
   total_points: number
 }
@@ -78,6 +80,8 @@ export interface ModelStats {
   player_wins: number
   impostor_games: number
   player_games: number
+  impostor_caught: number
+  impostor_guessed_correct: number
   accuracy_score: number
   total_points: number
 }

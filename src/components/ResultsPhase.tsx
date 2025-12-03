@@ -18,7 +18,7 @@ export const ResultsPhase: React.FC<ResultsPhaseProps> = ({
   const impostorCompany = COMPANIES.find((c) => c.id === impostor?.company);
   const playersWon = gameState.winningTeam === "players";
 
-  // Calculate scores based on new logic
+  // Calculate scores based on new logic (v2.0)
   const scores = gameState.agents.map((agent) => {
     const company = COMPANIES.find((c) => c.id === agent.company);
     const isImpostor = agent.role === "impostor";
@@ -30,36 +30,36 @@ export const ResultsPhase: React.FC<ResultsPhaseProps> = ({
     const votedImpostor = (agent as any).votedImpostor || false;
 
     if (gameState.winningTeam === "impostor") {
-    if (isImpostor) {
+      if (isImpostor) {
         // Impostor wins
         if (gameState.impostorGuess) {
-          points = 20;
-          reason = "🎯 Guessed the word!";
+          points = 2;
+          reason = "🎯 Guessed the word! (+2)";
         } else {
-          points = 40;
-          reason = "🎭 Avoided detection!";
+          points = 3;
+          reason = "🎭 Avoided detection! (+3)";
         }
       } else {
         // Player loses when impostor wins
         points = 0;
         reason = "😵 Fooled by impostor";
         if (votedImpostor) {
-          points += 5;
-          reason = "😵 Fooled, but voted correctly (+5)";
+          points += 2;
+          reason = "🗳️ Voted correctly (+2)";
         }
       }
     } else if (gameState.winningTeam === "players") {
       if (isImpostor) {
         // Impostor loses
         points = 0;
-        reason = "🔍 Caught by players";
-    } else {
+        reason = "🔍 Caught and failed";
+      } else {
         // Player wins
-        points = 10;
-        reason = "🏆 Found the impostor!";
+        points = 1;
+        reason = "🏆 Impostor caught (+1)";
         if (votedImpostor) {
-          points += 10;
-          reason = "🏆 Found & voted impostor! (+10)";
+          points += 2;
+          reason = "🏆 Caught & voted! (+3)";
         }
       }
     }
@@ -107,7 +107,9 @@ export const ResultsPhase: React.FC<ResultsPhaseProps> = ({
           <p className="text-indigo-300 text-sm uppercase font-semibold mb-1">
             Secret Word
           </p>
-          <p className="text-3xl font-bold text-white">{gameState.secretWord}</p>
+          <p className="text-3xl font-bold text-white">
+            {gameState.secretWord}
+          </p>
           <p className="text-indigo-400 text-sm">
             Category: {gameState.wordCategory}
           </p>
@@ -138,20 +140,30 @@ export const ResultsPhase: React.FC<ResultsPhaseProps> = ({
             <p className="text-2xl font-bold text-white">
               "{gameState.impostorGuess}"
             </p>
-            <p
-              className={clsx(
-                "text-sm font-semibold",
-                gameState.impostorGuess?.toLowerCase() ===
-                  gameState.secretWord.toLowerCase()
-                  ? "text-green-400"
-                  : "text-red-400"
-              )}
-            >
-              {gameState.impostorGuess?.toLowerCase() ===
-              gameState.secretWord.toLowerCase()
-                ? "✓ Correct!"
-                : "✗ Wrong!"}
-            </p>
+            {(() => {
+              // Use same normalization logic as actions.ts
+              const normalizedGuess = gameState.impostorGuess
+                ?.toLowerCase()
+                .replace(/\s+/g, "");
+              const normalizedSecret = gameState.secretWord
+                .toLowerCase()
+                .replace(/\s+/g, "");
+              const isCorrect =
+                normalizedGuess === normalizedSecret ||
+                normalizedSecret.includes(normalizedGuess || "") ||
+                (normalizedGuess?.includes(normalizedSecret) ?? false);
+
+              return (
+                <p
+                  className={clsx(
+                    "text-sm font-semibold",
+                    isCorrect ? "text-green-400" : "text-red-400"
+                  )}
+                >
+                  {isCorrect ? "✓ Correct!" : "✗ Wrong!"}
+                </p>
+              );
+            })()}
           </div>
         )}
       </div>
@@ -162,43 +174,45 @@ export const ResultsPhase: React.FC<ResultsPhaseProps> = ({
           📊 Final Scores
         </h2>
         <div className="space-y-3">
-          {scores.map(({ agent, company, points, reason, isImpostor, won }, index) => (
-            <div
-              key={agent.id}
-              className={clsx(
-                "flex items-center justify-between p-3 rounded-xl transition-all",
-                won ? "bg-emerald-900/30" : "bg-red-900/20",
-                index === 0 && "ring-2 ring-yellow-500"
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <span className="text-2xl font-bold text-white/50 w-8">
-                  #{index + 1}
-                </span>
-                <div
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold"
-                  style={{ backgroundColor: company?.color }}
-                >
-                  {company?.name?.charAt(0)}
+          {scores.map(
+            ({ agent, company, points, reason, isImpostor, won }, index) => (
+              <div
+                key={agent.id}
+                className={clsx(
+                  "flex items-center justify-between p-3 rounded-xl transition-all",
+                  won ? "bg-emerald-900/30" : "bg-red-900/20",
+                  index === 0 && "ring-2 ring-yellow-500"
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl font-bold text-white/50 w-8">
+                    #{index + 1}
+                  </span>
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold"
+                    style={{ backgroundColor: company?.color }}
+                  >
+                    {company?.name?.charAt(0)}
+                  </div>
+                  <div>
+                    <p className="text-white font-semibold flex items-center gap-2">
+                      {company?.name}
+                      {isImpostor && (
+                        <span className="text-xs bg-red-500 px-2 py-0.5 rounded-full">
+                          IMPOSTOR
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-indigo-300 text-sm">{reason}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-white font-semibold flex items-center gap-2">
-                    {company?.name}
-                    {isImpostor && (
-                      <span className="text-xs bg-red-500 px-2 py-0.5 rounded-full">
-                        IMPOSTOR
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-indigo-300 text-sm">{reason}</p>
+                <div className="text-right">
+                  <p className="text-2xl font-bold text-white">+{points}</p>
+                  <p className="text-indigo-400 text-xs">points</p>
                 </div>
               </div>
-              <div className="text-right">
-                <p className="text-2xl font-bold text-white">+{points}</p>
-                <p className="text-indigo-400 text-xs">points</p>
-              </div>
-            </div>
-          ))}
+            )
+          )}
         </div>
       </div>
 
@@ -238,4 +252,3 @@ export const ResultsPhase: React.FC<ResultsPhaseProps> = ({
     </div>
   );
 };
-

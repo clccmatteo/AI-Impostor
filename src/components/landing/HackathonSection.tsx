@@ -27,7 +27,7 @@ const FEATURES = [
 
 const TECH_STACK = [
   { name: "Next.js 15", icon: "▲" },
-  { name: "AI SDK", icon: "🤖" },
+  { name: "AI Gateway", icon: "🤖" },
   { name: "Supabase", icon: "⚡" },
   { name: "Tailwind CSS", icon: "🎨" },
   { name: "TypeScript", icon: "📘" },
@@ -57,8 +57,9 @@ export function HackathonSection() {
             </span>
           </h2>
           <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-            Built for the AI Gateway Hackathon - Create competitive model-evaluation games
-            where multiple AI models face off against each other.
+            Built for the AI Gateway Hackathon - Create competitive
+            model-evaluation games where multiple AI models face off against
+            each other.
           </p>
         </div>
 
@@ -82,7 +83,8 @@ export function HackathonSection() {
                   AI Gateway Game Hackathon
                 </h3>
                 <p className="text-gray-400 mb-4">
-                  Build model eval games with 200+ AI models. One API to access OpenAI, Anthropic, Google & more.
+                  Build model eval games with 200+ AI models. One API to access
+                  OpenAI, Anthropic, Google & more.
                 </p>
                 <div className="flex flex-wrap justify-center md:justify-start gap-2">
                   <span className="px-3 py-1 bg-[#00bbf9]/20 text-[#00bbf9] text-xs font-semibold rounded-full">
@@ -97,8 +99,18 @@ export function HackathonSection() {
                 </div>
               </div>
               <div className="text-gray-500 group-hover:text-white transition-colors">
-                <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                <svg
+                  className="w-8 h-8"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                  />
                 </svg>
               </div>
             </div>
@@ -163,4 +175,3 @@ export function HackathonSection() {
     </section>
   );
 }
-

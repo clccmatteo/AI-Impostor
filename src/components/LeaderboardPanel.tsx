@@ -33,6 +33,18 @@ export function LeaderboardPanel() {
     (a, b) => b.total_points - a.total_points
   );
 
+  // Calculate stats
+  const getStatsForCompany = (stat: any) => {
+    const impostorWinRate =
+      stat.impostor_games > 0
+        ? Math.round((stat.impostor_wins / stat.impostor_games) * 100)
+        : 0;
+    const pointsPerGame = stat.total_games > 0 
+      ? (stat.total_points / stat.total_games).toFixed(1)
+      : "0.0";
+    return { impostorWinRate, pointsPerGame };
+  };
+
   return (
     <aside className="w-80 border-r border-white/10 glass flex flex-col overflow-hidden animate-slide-in-left">
       <div className="shrink-0 p-4 border-b border-white/10">
@@ -82,10 +94,7 @@ export function LeaderboardPanel() {
         ) : (
           sortedStats.map((stat, index) => {
             const company = COMPANIES.find((c) => c.id === stat.company);
-            const impostorWinRate =
-              stat.impostor_games > 0
-                ? Math.round((stat.impostor_wins / stat.impostor_games) * 100)
-                : 0;
+            const { impostorWinRate, pointsPerGame } = getStatsForCompany(stat);
             const isTopThree = index < 3;
 
             return (
@@ -120,10 +129,15 @@ export function LeaderboardPanel() {
                     </p>
                     <div className="flex items-center gap-2 mt-0.5">
                       <p className="text-sm font-bold text-[#fee440]">
-                        {stat.total_points || 0} pts
+                        {stat.total_points || 0}
                       </p>
                       <span className="text-xs text-gray-500">
-                        🎭 {stat.impostor_wins || 0}W
+                        ({pointsPerGame}/game)
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-xs text-gray-400">
+                        🎭 Impostor:
                       </span>
                       <span
                         className={`text-xs font-bold px-1.5 py-0.5 rounded ${

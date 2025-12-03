@@ -33,6 +33,21 @@ export default function Home() {
     setSelectedModels((prev) => ({ ...prev, [companyId]: model }));
   };
 
+  const handleShuffleModels = () => {
+    const shuffled = Object.fromEntries(
+      COMPANIES.map((company) => {
+        // Filter out Gemini 3 Pro (known to have issues)
+        const eligibleModels = company.availableModels.filter(
+          (m) => m.id !== "google/gemini-3-pro-preview"
+        );
+        const randomModel =
+          eligibleModels[Math.floor(Math.random() * eligibleModels.length)];
+        return [company.id, randomModel.id];
+      })
+    );
+    setSelectedModels(shuffled);
+  };
+
   const handleStartGame = async () => {
     try {
       setIsStarting(true);
@@ -95,9 +110,39 @@ export default function Home() {
               onModelChange={handleModelChange}
             />
             <div className="shrink-0 p-4 mt-4">
-              <div className="flex items-center justify-center gap-4">
-                <button onClick={handleStartGame} className="btn-glass">
-                  🎮 Start New Game
+              <div className="flex items-center justify-between">
+                <div className="w-24" />
+                <div className="flex items-center gap-4">
+                  <button onClick={handleStartGame} className="btn-glass">
+                    🎮 Start New Game
+                  </button>
+                  <span className="text-gray-600 text-sm">or</span>
+                  <button
+                    onClick={() => setIsInGame(false)}
+                    className="text-gray-500 hover:text-gray-300 underline text-sm transition-colors"
+                  >
+                    go back to home page
+                  </button>
+                </div>
+                <button
+                  onClick={handleShuffleModels}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-white/5 rounded transition-colors"
+                  title="Shuffle models randomly"
+                >
+                  <svg
+                    className="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    />
+                  </svg>
+                  Shuffle Models
                 </button>
               </div>
             </div>

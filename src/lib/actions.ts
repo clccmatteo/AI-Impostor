@@ -721,10 +721,21 @@ export async function processImpostorGuess(
     .toLowerCase()
     .replace(/\s+/g, "");
 
+  // Helper to check if strings are similar enough in length for substring match
+  // This prevents "berlinwall" from matching "berlin" (60% ratio)
+  // but allows "eiffeltower" to match "eiffel tower" (100% ratio after normalization)
+  const areLengthsSimilar = (str1: string, str2: string, threshold = 0.85) => {
+    const minLen = Math.min(str1.length, str2.length);
+    const maxLen = Math.max(str1.length, str2.length);
+    return minLen / maxLen >= threshold;
+  };
+
   const correct =
     normalizedGuess === normalizedSecretWord ||
-    normalizedSecretWord.includes(normalizedGuess) ||
-    normalizedGuess.includes(normalizedSecretWord);
+    (normalizedSecretWord.includes(normalizedGuess) &&
+      areLengthsSimilar(normalizedGuess, normalizedSecretWord)) ||
+    (normalizedGuess.includes(normalizedSecretWord) &&
+      areLengthsSimilar(normalizedGuess, normalizedSecretWord));
 
   // Update game with result
   const winner = correct ? "impostor" : "players";

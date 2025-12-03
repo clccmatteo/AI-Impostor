@@ -25,16 +25,17 @@ export default function DescribingPhase() {
 
   // Auto-start on first load if game is fresh
   useEffect(() => {
-    if (
-      gameState?.phase === "describing" &&
-      gameState.descriptions.length < GAME_CONFIG.MAX_CLUES &&
-      !hasInitialized.current &&
-      !isAutoPlaying
-    ) {
+    // Mark as initialized once we have valid game state (before checking isAutoPlaying)
+    // This prevents the effect from re-running when isAutoPlaying toggles
+    if (gameState?.phase === "describing" && !hasInitialized.current) {
       hasInitialized.current = true;
       
-      // Only auto-start if it looks like a fresh game (few or no clues)
-      if (gameState.descriptions.length < 2) {
+      // Only auto-start if not already auto-playing and it's a fresh game (few or no clues)
+      if (
+        !isAutoPlaying &&
+        gameState.descriptions.length < GAME_CONFIG.MAX_CLUES &&
+        gameState.descriptions.length < 2
+      ) {
         addLog({
           type: "system",
           title: "Auto-Play Started",

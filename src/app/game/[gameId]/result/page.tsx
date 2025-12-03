@@ -56,18 +56,26 @@ export default function ResultPhase() {
     };
   }, [refetch, impostorWasCaught, gameState?.impostorGuess]);
 
+  // Helper to check if strings are similar enough in length for substring match
+  const areLengthsSimilar = (str1: string, str2: string, threshold = 0.85) => {
+    const minLen = Math.min(str1.length, str2.length);
+    const maxLen = Math.max(str1.length, str2.length);
+    return minLen / maxLen >= threshold;
+  };
+
   // Determine the win condition
-  const impostorGuessedCorrectly =
-    gameState?.impostorGuess &&
-    gameState.secretWord &&
-    (gameState.impostorGuess.toLowerCase() ===
-      gameState.secretWord.toLowerCase() ||
-      gameState.secretWord
-        .toLowerCase()
-        .includes(gameState.impostorGuess.toLowerCase()) ||
-      gameState.impostorGuess
-        .toLowerCase()
-        .includes(gameState.secretWord.toLowerCase()));
+  const impostorGuessedCorrectly = (() => {
+    if (!gameState?.impostorGuess || !gameState.secretWord) return false;
+    
+    const normalizedGuess = gameState.impostorGuess.toLowerCase().replace(/\s+/g, "");
+    const normalizedSecret = gameState.secretWord.toLowerCase().replace(/\s+/g, "");
+    
+    return (
+      normalizedGuess === normalizedSecret ||
+      (normalizedSecret.includes(normalizedGuess) && areLengthsSimilar(normalizedGuess, normalizedSecret)) ||
+      (normalizedGuess.includes(normalizedSecret) && areLengthsSimilar(normalizedGuess, normalizedSecret))
+    );
+  })();
 
   // Determine the outcome message
   const getOutcomeMessage = () => {

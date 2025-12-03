@@ -39,9 +39,10 @@ export function LeaderboardPanel() {
       stat.impostor_games > 0
         ? Math.round((stat.impostor_wins / stat.impostor_games) * 100)
         : 0;
-    const pointsPerGame = stat.total_games > 0 
-      ? (stat.total_points / stat.total_games).toFixed(1)
-      : "0.0";
+    const pointsPerGame =
+      stat.total_games > 0
+        ? (stat.total_points / stat.total_games).toFixed(1)
+        : "0.0";
     return { impostorWinRate, pointsPerGame };
   };
 
@@ -129,7 +130,7 @@ export function LeaderboardPanel() {
                     </p>
                     <div className="flex items-center gap-2 mt-0.5">
                       <p className="text-sm font-bold text-[#fee440]">
-                        {stat.total_points || 0}
+                        {stat.total_points || 0} Points
                       </p>
                       <span className="text-xs text-gray-500">
                         ({pointsPerGame}/game)
@@ -137,7 +138,7 @@ export function LeaderboardPanel() {
                     </div>
                     <div className="flex items-center gap-2 mt-1">
                       <span className="text-xs text-gray-400">
-                        🎭 Impostor:
+                        🎭 As Impostor:
                       </span>
                       <span
                         className={`text-xs font-bold px-1.5 py-0.5 rounded ${

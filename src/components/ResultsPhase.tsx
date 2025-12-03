@@ -148,10 +148,24 @@ export const ResultsPhase: React.FC<ResultsPhaseProps> = ({
               const normalizedSecret = gameState.secretWord
                 .toLowerCase()
                 .replace(/\s+/g, "");
+
+              // Helper to check if strings are similar enough in length for substring match
+              const areLengthsSimilar = (
+                str1: string,
+                str2: string,
+                threshold = 0.85
+              ) => {
+                const minLen = Math.min(str1.length, str2.length);
+                const maxLen = Math.max(str1.length, str2.length);
+                return minLen / maxLen >= threshold;
+              };
+
               const isCorrect =
                 normalizedGuess === normalizedSecret ||
-                normalizedSecret.includes(normalizedGuess || "") ||
-                (normalizedGuess?.includes(normalizedSecret) ?? false);
+                (normalizedSecret.includes(normalizedGuess || "") &&
+                  areLengthsSimilar(normalizedGuess || "", normalizedSecret)) ||
+                ((normalizedGuess?.includes(normalizedSecret) ?? false) &&
+                  areLengthsSimilar(normalizedGuess || "", normalizedSecret));
 
               return (
                 <p

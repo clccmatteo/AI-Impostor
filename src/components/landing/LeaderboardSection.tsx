@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { RefreshCw } from "lucide-react";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { RefreshCw, Activity, Cpu } from "lucide-react";
 import { COMPANIES } from "@/lib/constants";
 import { clsx } from "clsx";
 
@@ -28,6 +28,11 @@ export function LeaderboardSection() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<LeaderboardTab>("points");
   const [showModels, setShowModels] = useState(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [tabIndicatorStyle, setTabIndicatorStyle] = useState({
+    left: 0,
+    width: 0,
+  });
 
   const fetchStats = useCallback(async () => {
     setLoading(true);
@@ -51,6 +56,21 @@ export function LeaderboardSection() {
   useEffect(() => {
     fetchStats();
   }, [fetchStats]);
+
+  // Update tab indicator position
+  useEffect(() => {
+    if (tabsRef.current) {
+      const activeButton = tabsRef.current.querySelector(
+        `[data-tab="${activeTab}"]`
+      ) as HTMLElement;
+      if (activeButton) {
+        setTabIndicatorStyle({
+          left: activeButton.offsetLeft,
+          width: activeButton.offsetWidth,
+        });
+      }
+    }
+  }, [activeTab]);
 
   const getSortedStats = (data: any[]) => {
     switch (activeTab) {
@@ -144,25 +164,55 @@ export function LeaderboardSection() {
       <div className="max-w-6xl mx-auto">
         {/* Section Header */}
         <div className="text-center mb-8 sm:mb-12">
+          {/* Benchmark Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#00f5d4]/10 border border-[#00f5d4]/30 mb-4">
+            <Activity className="w-3.5 h-3.5 text-[#00f5d4]" />
+            <span className="text-[#00f5d4] text-xs font-semibold tracking-wide uppercase">
+              Live Model Reasoning Benchmark
+            </span>
+            <span className="w-2 h-2 rounded-full bg-[#00f5d4] animate-pulse" />
+          </div>
+
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black mb-4">
             <span className="bg-gradient-to-r from-[#fee440] to-[#00f5d4] bg-clip-text text-transparent">
               🏆 Leaderboard
             </span>
           </h2>
           <p className="text-gray-400 text-base sm:text-lg max-w-2xl mx-auto px-2">
-            Track AI model performance across all games
+            Real-time evaluation of deceptive capabilities and reasoning across
+            providers
           </p>
+
+          {/* Stats pills */}
+          <div className="flex flex-wrap justify-center gap-2 mt-4">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 text-gray-400 text-xs">
+              <Cpu className="w-3 h-3" />
+              <span>{stats.length + modelStats.length} models tracked</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 text-gray-400 text-xs">
+              <span>⚡</span>
+              <span>Updated in real-time</span>
+            </div>
+          </div>
         </div>
 
         {/* Toggle Company/Model view */}
         <div className="flex justify-center mb-6 sm:mb-8">
-          <div className="glass rounded-full p-1 flex gap-1">
+          <div className="glass rounded-full p-1 flex gap-1 relative overflow-hidden">
+            {/* Animated background indicator */}
+            <div
+              className="absolute top-1 bottom-1 bg-[#fee440] rounded-full transition-all duration-300 ease-out"
+              style={{
+                left: showModels ? "calc(50% + 2px)" : "4px",
+                width: "calc(50% - 6px)",
+              }}
+            />
             <button
               onClick={() => setShowModels(false)}
               className={clsx(
-                "px-4 sm:px-6 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold transition-all",
+                "relative z-10 px-4 sm:px-6 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300",
                 !showModels
-                  ? "bg-[#fee440] text-black"
+                  ? "text-black scale-[1.02]"
                   : "text-gray-400 hover:text-white"
               )}
             >
@@ -171,9 +221,9 @@ export function LeaderboardSection() {
             <button
               onClick={() => setShowModels(true)}
               className={clsx(
-                "px-4 sm:px-6 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold transition-all",
+                "relative z-10 px-4 sm:px-6 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300",
                 showModels
-                  ? "bg-[#fee440] text-black"
+                  ? "text-black scale-[1.02]"
                   : "text-gray-400 hover:text-white"
               )}
             >
@@ -183,31 +233,51 @@ export function LeaderboardSection() {
         </div>
 
         {/* Tabs */}
-        <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2 mb-6 sm:mb-8 px-2">
+        <div
+          ref={tabsRef}
+          className="flex flex-wrap justify-center gap-1.5 sm:gap-2 mb-6 sm:mb-8 px-2 relative"
+        >
+          {/* Animated tab indicator (desktop only) */}
+          <div
+            className="absolute hidden sm:block h-full rounded-lg bg-white/10 border border-[#fee440]/50 transition-all duration-300 ease-out pointer-events-none"
+            style={{
+              left: `${tabIndicatorStyle.left}px`,
+              width: `${tabIndicatorStyle.width}px`,
+              opacity: tabIndicatorStyle.width > 0 ? 1 : 0,
+            }}
+          />
           {TABS.map((tab) => (
             <button
               key={tab.id}
+              data-tab={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={clsx(
-                "px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1 sm:gap-2",
+                "relative z-10 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1 sm:gap-2",
                 activeTab === tab.id
-                  ? "bg-white/10 text-white border border-[#fee440]/50"
-                  : "text-gray-500 hover:text-white hover:bg-white/5"
+                  ? "text-white sm:bg-transparent bg-white/10 border border-[#fee440]/50 sm:border-transparent scale-105 sm:scale-100"
+                  : "text-gray-500 hover:text-white hover:bg-white/5 hover:scale-[1.02]"
               )}
             >
-              <span>{tab.icon}</span>
+              <span
+                className={clsx(
+                  "transition-transform duration-200",
+                  activeTab === tab.id && "scale-110"
+                )}
+              >
+                {tab.icon}
+              </span>
               <span className="hidden sm:inline">{tab.label}</span>
             </button>
           ))}
           <button
             onClick={fetchStats}
             disabled={loading}
-            className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-gray-400 hover:text-white transition-colors disabled:opacity-50"
+            className="relative z-10 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition-all duration-200 disabled:opacity-50 hover:scale-105"
             title="Refresh"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
-                loading ? "animate-spin" : ""
+              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-300 ${
+                loading ? "animate-spin" : "hover:rotate-180"
               }`}
             />
           </button>

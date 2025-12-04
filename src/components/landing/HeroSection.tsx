@@ -40,7 +40,7 @@ export function HeroSection({
         Ready to Play
       </p>
       <p className="text-gray-400 text-xs sm:text-sm mb-3 sm:mb-4 px-2">
-        Select AI models and start
+        Select AI models and start Multi-Agent Round
       </p>
       <button
         onClick={onStartGame}

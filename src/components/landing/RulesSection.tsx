@@ -182,6 +182,100 @@ export function RulesSection() {
             </div>
           </div>
         </div>
+
+        {/* Under the Hood - Tech Stack */}
+        <div className="mt-8 sm:mt-12 game-card p-4 sm:p-6 relative overflow-hidden">
+          {/* Decorative code background */}
+          <div className="absolute top-0 right-0 w-32 h-32 opacity-5 text-[8px] font-mono text-white leading-tight overflow-hidden pointer-events-none">
+            {`import { generateText } from "ai";\nimport { createGateway } from "@ai-sdk/gateway";\n\nconst gateway = createGateway({\n  apiKey: process.env.AI_GATEWAY_API_KEY,\n});`}
+          </div>
+
+          <div className="flex items-center justify-center gap-3 mb-4 sm:mb-6">
+            <span className="text-2xl">⚙️</span>
+            <h3 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-[#00f5d4] to-[#9b5de5] bg-clip-text text-transparent">
+              Under the Hood
+            </h3>
+            <span className="px-2 py-1 text-[10px] font-mono font-bold bg-[#9b5de5]/20 text-[#9b5de5] rounded-full border border-[#9b5de5]/30">
+              TECH STACK
+            </span>
+          </div>
+
+          <p className="text-center text-gray-400 text-sm mb-6 max-w-2xl mx-auto">
+            Powered by cutting-edge AI infrastructure for seamless multi-model orchestration
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Vercel AI SDK */}
+            <div className="bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl p-4 border border-white/10 hover:border-[#00f5d4]/30 transition-colors group">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-lg bg-black/50 flex items-center justify-center border border-white/10">
+                  <svg className="w-6 h-6 text-white" viewBox="0 0 76 65" fill="currentColor">
+                    <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="font-bold text-white text-sm">Vercel AI SDK</h4>
+                  <p className="text-[10px] text-gray-500 font-mono">@ai-sdk/gateway</p>
+                </div>
+              </div>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                Using <code className="text-[#00f5d4] bg-[#00f5d4]/10 px-1 rounded">generateText()</code> for structured AI responses with consistent parsing and error handling.
+              </p>
+            </div>
+
+            {/* AI Gateway */}
+            <div className="bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl p-4 border border-white/10 hover:border-[#f15bb5]/30 transition-colors group">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#f15bb5]/20 to-[#9b5de5]/20 flex items-center justify-center border border-[#f15bb5]/20">
+                  <span className="text-xl">🌐</span>
+                </div>
+                <div>
+                  <h4 className="font-bold text-white text-sm">AI Gateway</h4>
+                  <p className="text-[10px] text-gray-500 font-mono">Unified API Endpoint</p>
+                </div>
+              </div>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                Single endpoint routing to <span className="text-[#f15bb5]">6 different AI providers</span> with automatic failover and load balancing.
+              </p>
+            </div>
+
+            {/* Multi-Model */}
+            <div className="bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl p-4 border border-white/10 hover:border-[#fee440]/30 transition-colors group">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#fee440]/20 to-[#00f5d4]/20 flex items-center justify-center border border-[#fee440]/20">
+                  <span className="text-xl">🤖</span>
+                </div>
+                <div>
+                  <h4 className="font-bold text-white text-sm">Multi-Model Arena</h4>
+                  <p className="text-[10px] text-gray-500 font-mono">Dynamic Model Selection</p>
+                </div>
+              </div>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                Mix and match models from <span className="text-[#fee440]">OpenAI, Anthropic, Google, Meta, Mistral & xAI</span> in real-time.
+              </p>
+            </div>
+          </div>
+
+          {/* Code snippet badge */}
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/30 rounded-full border border-white/10 text-[11px] font-mono text-gray-400">
+              <span className="w-2 h-2 rounded-full bg-[#00f5d4] animate-pulse"></span>
+              generateText()
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/30 rounded-full border border-white/10 text-[11px] font-mono text-gray-400">
+              <span className="w-2 h-2 rounded-full bg-[#f15bb5] animate-pulse"></span>
+              createGateway()
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/30 rounded-full border border-white/10 text-[11px] font-mono text-gray-400">
+              <span className="w-2 h-2 rounded-full bg-[#fee440] animate-pulse"></span>
+              Real-time Supabase
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black/30 rounded-full border border-white/10 text-[11px] font-mono text-gray-400">
+              <span className="w-2 h-2 rounded-full bg-[#9b5de5] animate-pulse"></span>
+              Next.js 15 + RSC
+            </span>
+          </div>
+        </div>
       </div>
     </section>
   );

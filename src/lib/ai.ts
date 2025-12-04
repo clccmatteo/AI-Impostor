@@ -212,6 +212,64 @@ If the word you want to guess is a compound word, you must write it all together
   };
 }
 
+// Generate a category for a custom word
+export async function generateCategoryForWord(
+  word: string,
+  agentModel: string = "openai/gpt-4o-mini"
+): Promise<string> {
+  const categories = [
+    "Food",
+    "Technology",
+    "Nature",
+    "Animals",
+    "Objects",
+    "Sports",
+    "Places",
+    "Cities",
+    "Celebrities",
+    "Feelings",
+    "Brands",
+    "MoviesAndSeries",
+    "Activities",
+    "Things",
+    "Events",
+    "Subjects",
+    "Shapes",
+    "Materials",
+    "Concepts",
+    "Sounds",
+    "Actions",
+    "PlacesGeneral",
+  ];
+
+  const systemPrompt = `You are a categorization assistant. Given a word, you must classify it into exactly ONE of these categories:
+${categories.join(", ")}
+
+Rules:
+- Reply with ONLY the category name, nothing else.
+- Choose the most fitting category.
+- If the word could fit multiple categories, pick the most intuitive one.
+- The category name must match exactly one from the list above.`;
+
+  const userPrompt = `Categorize this word: "${word}"`;
+
+  const { text } = await generateText({
+    model: gateway(agentModel),
+    system: systemPrompt,
+    prompt: userPrompt,
+    temperature: 0.2,
+  });
+
+  // Clean and validate the response
+  const cleaned = text.trim().replace(/['".,!?]/g, "");
+  const found = categories.find(
+    (c) => c.toLowerCase() === cleaned.toLowerCase()
+  );
+
+  // Return the matched category or default to "Things" as a catch-all
+  return found || "Things";
+}
+
 function cleanResponse(text: string): string {
   let cleaned = text.trim();
 

@@ -29,6 +29,11 @@ export default function Home() {
   const [isStarting, setIsStarting] = useState(false);
   const [showTransition, setShowTransition] = useState(false);
 
+  // Custom word modal state
+  const [showCustomWordModal, setShowCustomWordModal] = useState(false);
+  const [customWord, setCustomWord] = useState("");
+  const [isGeneratingCategory, setIsGeneratingCategory] = useState(false);
+
   const handleModelChange = (companyId: string, model: string) => {
     setSelectedModels((prev) => ({ ...prev, [companyId]: model }));
   };
@@ -87,6 +92,57 @@ export default function Home() {
     }
   };
 
+  const handleStartGameWithWord = async (word: string) => {
+    try {
+      setIsStarting(true);
+      setShowTransition(true);
+
+      resetGameState();
+
+      addLog({
+        type: "system",
+        title: "New Game Started",
+        content: `Using custom word: "${word}". Generating category via AI...`,
+      });
+
+      const newGameId = await createGameWithModels(selectedModels, word);
+      setIsAutoPlaying(true);
+      setIsInGame(true);
+
+      addLog({
+        type: "system",
+        title: "Game Ready",
+        content: "6 AI agents are ready. Let the clue phase begin!",
+      });
+
+      // Small delay for transition animation
+      setTimeout(() => {
+        router.push(`/game/${newGameId}`);
+      }, 500);
+    } catch (err) {
+      console.error(err);
+      setIsStarting(false);
+      setShowTransition(false);
+      addLog({
+        type: "error",
+        title: "Error",
+        content: "Failed to create game with custom word",
+      });
+    }
+  };
+
+  const handleCustomWordSubmit = async () => {
+    if (!customWord.trim()) return;
+    setIsGeneratingCategory(true);
+    try {
+      await handleStartGameWithWord(customWord.trim());
+    } finally {
+      setIsGeneratingCategory(false);
+      setShowCustomWordModal(false);
+      setCustomWord("");
+    }
+  };
+
   // If we're in game mode, show the game UI
   if (isInGame) {
     const centerContent = (
@@ -114,9 +170,18 @@ export default function Home() {
               <div className="flex flex-col md:flex-row items-center justify-center md:justify-between gap-4 md:gap-0">
                 <div className="hidden md:block w-24" />
                 <div className="flex flex-col md:flex-row items-center gap-3 md:gap-4">
-                  <button onClick={handleStartGame} className="btn-glass">
-                    🎮 Start New Game
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button onClick={handleStartGame} className="btn-glass">
+                      🎮 Start New Game
+                    </button>
+                    <button
+                      onClick={() => setShowCustomWordModal(true)}
+                      className="btn-glass !bg-[#9b5de5]/10 hover:!bg-[#9b5de5]/20 !border-[#9b5de5]/30"
+                      title="Start with a custom secret word"
+                    >
+                      🎯 Custom Word
+                    </button>
+                  </div>
                   <span className="text-gray-600 text-sm">or</span>
                   <button
                     onClick={() => setIsInGame(false)}
@@ -150,6 +215,98 @@ export default function Home() {
           </div>
           <ActivityLogClient />
         </div>
+
+        {/* Custom Word Modal */}
+        {showCustomWordModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            {/* Backdrop */}
+            <div
+              className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+              onClick={() =>
+                !isGeneratingCategory && setShowCustomWordModal(false)
+              }
+            />
+
+            {/* Modal */}
+            <div className="relative bg-[#0d0d1a] border border-white/10 rounded-2xl p-6 sm:p-8 w-full max-w-md shadow-2xl">
+              {/* Close button */}
+              <button
+                onClick={() => setShowCustomWordModal(false)}
+                disabled={isGeneratingCategory}
+                className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors disabled:opacity-50"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+
+              {/* Modal content */}
+              <div className="text-center mb-6">
+                <h2 className="text-xl sm:text-2xl font-bold text-white mb-2">
+                  Custom Secret Word
+                </h2>
+                <p className="text-sm text-gray-400">
+                  Enter your own secret word. The AI will play with your custom
+                  word.
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="customWordInput"
+                    className="block text-sm font-medium text-gray-400 mb-2"
+                  >
+                    Secret Word
+                  </label>
+                  <input
+                    id="customWordInput"
+                    type="text"
+                    value={customWord}
+                    onChange={(e) => setCustomWord(e.target.value)}
+                    onKeyDown={(e) =>
+                      e.key === "Enter" && handleCustomWordSubmit()
+                    }
+                    placeholder="e.g., Blockchain, Spaghetti, Volcano..."
+                    disabled={isGeneratingCategory}
+                    className="w-full px-4 py-3 bg-black/30 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#00f5d4]/50 focus:ring-1 focus:ring-[#00f5d4]/30 transition-all disabled:opacity-50"
+                    autoFocus
+                  />
+                </div>
+
+                <button
+                  onClick={handleCustomWordSubmit}
+                  disabled={!customWord.trim() || isGeneratingCategory}
+                  className="w-full btn-primary py-3 text-base relative overflow-hidden group disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <span className="relative z-10 flex items-center justify-center gap-2">
+                    {isGeneratingCategory ? (
+                      <>
+                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <span>Generating category...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>🎯</span>
+                        <span>Start with Custom Word</span>
+                      </>
+                    )}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -177,6 +334,7 @@ export default function Home() {
           selectedModels={selectedModels}
           onModelChange={handleModelChange}
           onStartGame={handleStartGame}
+          onStartGameWithWord={handleStartGameWithWord}
           isStarting={isStarting}
         />
         <RulesSection />

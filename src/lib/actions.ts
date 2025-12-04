@@ -7,6 +7,7 @@ import {
   generateImpostorDescription,
   generateVoteDecision,
   generateImpostorGuess,
+  generateCategoryForWord,
   DescriptionResult,
 } from "./ai";
 import { revalidatePath } from "next/cache";
@@ -47,13 +48,23 @@ export async function createGame() {
 }
 
 export async function createGameWithModels(
-  selectedModels: Record<string, string>
+  selectedModels: Record<string, string>,
+  customWord?: string
 ) {
-  // 1. Select random word
-  const categories = Object.keys(WORD_CATEGORIES);
-  const category = categories[Math.floor(Math.random() * categories.length)];
-  const words = WORD_CATEGORIES[category];
-  const secretWord = words[Math.floor(Math.random() * words.length)];
+  let secretWord: string;
+  let category: string;
+
+  if (customWord) {
+    // Use custom word and generate category via AI
+    secretWord = customWord.trim();
+    category = await generateCategoryForWord(secretWord);
+  } else {
+    // Select random word from predefined categories
+    const categories = Object.keys(WORD_CATEGORIES);
+    category = categories[Math.floor(Math.random() * categories.length)];
+    const words = WORD_CATEGORIES[category];
+    secretWord = words[Math.floor(Math.random() * words.length)];
+  }
 
   // 2. Create Game
   const { data: game, error: gameError } = await supabase

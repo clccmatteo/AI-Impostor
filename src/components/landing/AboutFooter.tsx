@@ -171,6 +171,12 @@ export function AboutFooter() {
             Back to top
           </button>
         </div>
+
+        {/* Privacy Note */}
+        <p className="text-center text-[10px] sm:text-xs text-gray-600 mt-6">
+          This demo uses the Vercel AI Gateway. No personal data is stored or
+          logged.
+        </p>
       </div>
     </footer>
   );

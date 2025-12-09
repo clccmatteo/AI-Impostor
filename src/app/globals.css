@@ -266,7 +266,7 @@ body {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(0, 245, 212, 0.4);
   box-shadow: 0 0 20px rgba(0, 245, 212, 0.2),
-              inset 0 0 20px rgba(0, 245, 212, 0.05);
+    inset 0 0 20px rgba(0, 245, 212, 0.05);
   transform: translateY(-1px);
 }
 
@@ -562,16 +562,6 @@ html {
   animation: gradient-shift 5s ease infinite;
 }
 
-/* TikTok embed styles */
-.tiktok-embed-container {
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.tiktok-embed-container blockquote {
-  margin: 0 !important;
-}
-
 /* Podium animation */
 @keyframes podium-rise {
   from {
@@ -590,12 +580,24 @@ html {
 }
 
 /* Staggered animation delays */
-.stagger-1 { animation-delay: 0.1s; }
-.stagger-2 { animation-delay: 0.2s; }
-.stagger-3 { animation-delay: 0.3s; }
-.stagger-4 { animation-delay: 0.4s; }
-.stagger-5 { animation-delay: 0.5s; }
-.stagger-6 { animation-delay: 0.6s; }
+.stagger-1 {
+  animation-delay: 0.1s;
+}
+.stagger-2 {
+  animation-delay: 0.2s;
+}
+.stagger-3 {
+  animation-delay: 0.3s;
+}
+.stagger-4 {
+  animation-delay: 0.4s;
+}
+.stagger-5 {
+  animation-delay: 0.5s;
+}
+.stagger-6 {
+  animation-delay: 0.6s;
+}
 
 /* Hero section specific */
 .hero-glow {
@@ -608,7 +610,8 @@ html {
 
 /* Floating particles */
 @keyframes float-particle {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) translateX(0);
   }
   25% {
@@ -666,27 +669,27 @@ html {
   .landing-page h1 {
     font-size: 2rem !important;
   }
-  
+
   .landing-page h2 {
     font-size: 1.75rem !important;
   }
-  
+
   /* Reduce animations on mobile for better performance */
   .animate-pulse-glow {
     animation: none;
   }
-  
+
   /* Smaller buttons on mobile */
   .btn-primary {
     padding: 10px 18px;
     font-size: 0.875rem;
   }
-  
+
   .btn-secondary {
     padding: 8px 14px;
     font-size: 0.875rem;
   }
-  
+
   /* Adjust phase badge for mobile */
   .phase-badge {
     padding: 4px 10px;
@@ -699,17 +702,17 @@ html {
   .landing-page h1 {
     font-size: 1.75rem !important;
   }
-  
+
   .landing-page h2 {
     font-size: 1.5rem !important;
   }
-  
+
   /* Even smaller on very small screens */
   .btn-primary {
     padding: 8px 14px;
     font-size: 0.813rem;
   }
-  
+
   .game-card {
     border-radius: 12px;
   }
@@ -730,7 +733,7 @@ html {
   .safe-area-top {
     padding-top: max(env(safe-area-inset-top), 0px);
   }
-  
+
   .safe-area-bottom {
     padding-bottom: max(env(safe-area-inset-bottom), 0px);
   }

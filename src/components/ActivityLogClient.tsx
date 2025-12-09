@@ -13,3 +13,4 @@ export function ActivityLogClient() {
   return <ActivityLog />;
 }
 
+

@@ -1,35 +1,21 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Bowlby_One, Sofia_Sans } from "next/font/google";
 import "./globals.css";
-import { Providers } from "./providers";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const title = Bowlby_One({ weight: "400", subsets: ["latin"], variable: "--font-title" });
+const body = Sofia_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-body" });
 
 export const metadata: Metadata = {
-  title: "AI Impostor - Watch AI Agents Play",
-  description: "Watch 6 AI agents compete in a battle of wits. Can they catch the impostor among them?",
+  title: "Impostor, a word game against five AIs",
+  description: "Sit at a table with five AI models. Everyone gets the same secret word except one player. Give one-word clues, then vote.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: "#b9d6e3", viewportFit: "cover" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <Providers>{children}</Providers>
-      </body>
+    <html lang="en" className={`${title.variable} ${body.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

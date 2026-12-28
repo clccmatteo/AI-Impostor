@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Impostor
 
-## Getting Started
+A browser game. You sit at a 3D table with five AI models. Everyone gets the same secret word except the impostor, who only knows the category. Two rounds of one-word clues, then a vote. A caught impostor can still win by naming the word.
 
-First, run the development server:
+## Run it
 
 ```bash
+npm install
+cp .env.example .env.local   # then fill it in
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm test` checks the rules, `npm run typecheck` and `npm run lint` check the code.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Database
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The game uses its own `impostor` schema in Supabase, which the public API does not expose. To set up a new project, apply the files in `supabase/migrations`, then register the server's token:
 
-## Learn More
+```bash
+openssl rand -hex 32                       # GAME_SERVER_TOKEN
+printf %s "<token>" | shasum -a 256        # its hash
+```
 
-To learn more about Next.js, take a look at the following resources:
+```sql
+insert into impostor.server_key (token_sha256) values ('<hash>');
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The tables from the first version (`public.games`, `agents`, and so on) are no longer used.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How it fits together
 
-## Deploy on Vercel
+| Folder | What is in it |
+| --- | --- |
+| `src/game` | Rules, words and the list of models. No I/O, shared by server and browser. |
+| `src/server` | Prompts, OpenRouter calls, Supabase storage. Holds the secrets. |
+| `src/app/api/game` | The one endpoint the browser talks to. |
+| `src/scene` | The 3D room (React Three Fiber). Every model and texture is built in code. |
+| `src/ui` | Title screen, controls, scores, sound. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The browser never receives the word (if you are the impostor) or the impostor's identity before the game reveals them. If WebGL is missing, the game is still playable as text.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Changing who plays
+
+Edit `src/game/roster.ts`. Each entry needs an OpenRouter model id with structured outputs, plus a head in `src/scene/heads.tsx` and a logo in `public/logos`. Prices and Artificial Analysis scores there were checked on 28 December 2026.
+
+`GAMES_PER_IP_PER_HOUR` and `GAMES_PER_DAY` limit what strangers can spend. Set a limit on the OpenRouter key too.
+
+Logos come from [lobe-icons](https://github.com/lobehub/lobe-icons) (MIT) and belong to their owners.

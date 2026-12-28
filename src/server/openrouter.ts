@@ -40,7 +40,8 @@ export async function ask<K extends string>(
     const text: unknown = (await res.json())?.choices?.[0]?.message?.content;
     const json = typeof text === "string" ? text.match(/\{[\s\S]*\}/)?.[0] : null;
     const data = json ? JSON.parse(json) : null;
-    return data && fields.every((f) => typeof data[f] === "string") ? data : null;
+    // A move without its private note is still a move.
+    return data && fields.every((f) => f === "note" || typeof data[f] === "string") ? data : null;
   } catch (error) {
     console.error(`[openrouter] ${who.model}`, error instanceof Error ? error.message : error);
     return null;

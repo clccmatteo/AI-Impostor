@@ -105,7 +105,7 @@ function narration(game: GameHandle, view: GameView, t: Copy): string {
   const { talking, revealed, verdict } = game;
   if (talking !== null) {
     const name = nameAt(view, talking, t);
-    if (view.phase === "result") return view.guess ? t.guesses(name, view.guess) : t.noGuess(name);
+    if (view.phase === "result" && view.outcome !== "blurted") return view.guess ? t.guesses(name, view.guess) : t.noGuess(name);
     const clue = view.turns.findLast((turn) => turn.seat === talking)?.clue;
     return clue ? t.says(name, clue) : t.passes(name);
   }

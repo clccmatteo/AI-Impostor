@@ -7,10 +7,12 @@ export const ROUNDS = 2;
 export const MAX_CLUE_LENGTH = 24;
 
 export type Phase = "clues" | "vote" | "guess" | "result";
-export type Outcome = "escaped" | "guessed" | "caught";
+export type Outcome = "escaped" | "guessed" | "caught" | "blurted";
 
 export interface Turn { seat: number; clue: string | null }
 export interface Vote { from: number; to: number | null; reason: string }
+/** What a model told itself on one of its turns. Only that model ever reads it back. */
+export interface Thought { seat: number; text: string }
 
 /** Full state. Server only: it holds the word and the impostor's seat. */
 export interface GameState {
@@ -23,6 +25,8 @@ export interface GameState {
   starter: number;
   turns: Turn[];
   votes: Vote[];
+  /** Never part of the view. */
+  thoughts?: Thought[];
   guess: string | null;
   phase: Phase;
   outcome: Outcome | null;
@@ -68,6 +72,8 @@ export function addTurn(s: GameState, clue: string | null): GameState {
   const seat = turnSeat(s);
   if (seat === null) throw new Error("Not a clue turn");
   const turns = [...s.turns, { seat, clue }];
+  // The impostor may only name the word once caught. Refusing the clue would confirm the word, so it ends the game.
+  if (seat === s.impostor && clue && saysWord(clue, s.word, s.lang)) return { ...s, turns, phase: "result", outcome: "blurted" };
   return { ...s, turns, phase: turns.length >= seatCount(s) * ROUNDS ? "vote" : "clues" };
 }
 
@@ -80,6 +86,12 @@ export function cleanClue(raw: string): string | null {
   return word && word.length <= MAX_CLUE_LENGTH ? word : null;
 }
 
+/** Whether a clue is the secret word, or gives away a telling part of it. */
+export function saysWord(clue: string, word: string, lang: Lang = "en"): boolean {
+  const key = fold(clue);
+  return lang === "it" ? mentions(clue, word, "it") : pieces(word).some((p) => key === p || (p.length > 3 && key.includes(p)));
+}
+
 /**
  * Why a clue can't be played, or null if it can. Pass the secret word only for
  * players who know it: telling the impostor "that's the word" would give it away.
@@ -89,10 +101,7 @@ export function clueProblem(clue: string, played: readonly Turn[], word: string 
   const key = fold(clue);
   if (!key) return no.oneWord;
   if (played.some((t) => t.clue && fold(t.clue) === key)) return no.said(clue);
-  if (word) {
-    const told = lang === "it" ? mentions(clue, word, "it") : pieces(word).some((p) => key === p || (p.length > 3 && key.includes(p)));
-    if (told) return no.givesAway;
-  }
+  if (word && saysWord(clue, word, lang)) return no.givesAway;
   return null;
 }
 
@@ -166,12 +175,14 @@ export function closeGuess(s: GameState, guess: string | null): GameState {
   return { ...s, guess, phase: "result", outcome: right ? "guessed" : "caught" };
 }
 
-/** Impostor: 3 for escaping, 2 for naming the word. Others: 1 for a catch, +2 for a correct vote. */
+export const impostorWon = (outcome: Outcome | null) => outcome === "escaped" || outcome === "guessed";
+
+/** Impostor: 3 for escaping, 2 for naming the word. Others: 1 for a catch or a blurted word, +2 for a correct vote. */
 export function points(s: GameState): number[] {
   return Array.from({ length: seatCount(s) }, (_, seat) => {
     if (seat === s.impostor) return s.outcome === "escaped" ? 3 : s.outcome === "guessed" ? 2 : 0;
     const right = s.votes.some((v) => v.from === seat && v.to === s.impostor);
-    return (s.outcome === "caught" ? 1 : 0) + (right ? 2 : 0);
+    return (impostorWon(s.outcome) ? 0 : 1) + (right ? 2 : 0);
   });
 }
 

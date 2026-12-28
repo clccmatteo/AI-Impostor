@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawCast, type ModelKey } from "@/game/roster";
-import { HUMAN, type GameView } from "@/game/rules";
+import { HUMAN, impostorWon, type GameView } from "@/game/rules";
 import type { Move, Result } from "@/game/api";
 import { ask } from "./ask";
 import { COPY } from "./copy";
@@ -105,11 +105,13 @@ export function useGame() {
     return () => clearTimeout(t);
   }, [ballots, revealed, verdict]);
 
-  const over = view?.phase === "result" && verdict && talking === null;
+  // A blurted word ends the game with no votes to turn over.
+  const known = verdict || view?.outcome === "blurted";
+  const over = view?.phase === "result" && known && talking === null;
   useEffect(() => {
     if (!over || !view) return;
     sessionStorage.removeItem(SAVED);
-    const won = view.youAreImpostor ? view.outcome !== "caught" : view.outcome === "caught";
+    const won = view.youAreImpostor === impostorWon(view.outcome);
     if (won) sound.win(); else sound.lose();
   }, [over, view]);
 
@@ -145,7 +147,7 @@ export function useGame() {
   const move = (m: Move, done?: () => void) => act(() => ask({ ...m, id: view!.id }), done);
 
   return {
-    cast, view, talking, busy, error, stalled, revealed, verdict, over,
+    cast, view, talking, busy, error, stalled, revealed, verdict: known, over,
     start,
     newTable: () => start(drawCast()),
     clearError: () => setError(null),

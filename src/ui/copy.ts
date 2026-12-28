@@ -27,7 +27,7 @@ const en = {
   opponents: (names: string) => `Your opponents: ${names}`,
   rules: [
     ["Check your card.", "You and five AIs get a category. Five of you also get the same secret word. If your card says Impostor, you’ll have to bluff."],
-    ["Give one clue.", "Take turns for two rounds. Say one word each time. If the secret is “Blender”, try “Whirl”. Say “Smoothie” and you might give it away."],
+    ["Give one clue.", "Take turns for two rounds. Say one word each time. If the secret is “Blender”, try “Whirl”. Say “Smoothie” and you might give it away. Nobody may say the secret word. An impostor who works it out must keep it for the last guess: saying it as a clue loses the game on the spot."],
     ["Vote for the impostor.", "Who sounded like they were guessing? A correct vote earns 2 points. If the vote ties, the impostor walks away with 3."],
     ["One last guess.", "An impostor who slips past the vote gets 3 points. If caught, they can still win 2 by naming the word. If they miss, everyone else gets 1."],
   ],
@@ -66,7 +66,7 @@ const en = {
   passed: "passed",
   yourClue: (round: number, of: number) => `Your clue, round ${round} of ${of}`,
   sayIt: "Say it",
-  bluffHint: "Blend in: match what the others said.",
+  bluffHint: "Blend in. If you work out the word, don’t say it: you’d lose on the spot.",
   clueHint: "Show you know the word without giving it away.",
   caughtGuess: "They caught you. Name the word and you still win.",
   guess: "Guess",
@@ -90,8 +90,8 @@ const en = {
   itsThem: (name: string) => `It’s ${name}. One guess at the word can still win it.`,
 
   // Result
-  youEnded: { escaped: "You got away with it.", guessed: "They caught you, but you named the word.", caught: "They caught you." } as Record<Outcome, string>,
-  theyEnded: (name: string): Record<Outcome, string> => ({ escaped: `${name} got away with it.`, guessed: `You caught ${name}, but it named the word.`, caught: `You caught ${name}.` }),
+  youEnded: { escaped: "You got away with it.", guessed: "They caught you, but you named the word.", caught: "They caught you.", blurted: "You said the word. You lose." } as Record<Outcome, string>,
+  theyEnded: (name: string): Record<Outcome, string> => ({ escaped: `${name} got away with it.`, guessed: `You caught ${name}, but it named the word.`, caught: `You caught ${name}.`, blurted: `${name} said the word and lost.` }),
   wordWas: "The word was",
   youGuessed: "You guessed",
   theyGuessed: (name: string) => `${name} guessed`,
@@ -142,7 +142,7 @@ const it: Copy = {
   opponents: (names) => `I tuoi avversari: ${names}`,
   rules: [
     ["Guarda la tua carta.", "Tu e cinque IA ricevete una categoria. Cinque di voi ricevono anche la stessa parola segreta. Se sulla tua carta c’è scritto Impostore, dovrai bluffare."],
-    ["Dai un indizio.", "Si parla a turno per due giri, una parola alla volta. Se il segreto è “Frullatore”, prova con “Vortice”. Con “Frappè” rischi di svelarlo."],
+    ["Dai un indizio.", "Si parla a turno per due giri, una parola alla volta. Se il segreto è “Frullatore”, prova con “Vortice”. Con “Frappè” rischi di svelarlo. La parola segreta non si dice. Se sei l’impostore e la capisci, tienila per l’ultima risposta: dirla come indizio ti fa perdere subito."],
     ["Vota l’impostore.", "Chi sembrava tirare a indovinare? Un voto giusto vale 2 punti. Se il voto finisce in parità, l’impostore se ne va con 3."],
     ["L’ultima possibilità.", "Se il voto non lo scopre, l’impostore prende 3 punti. Se viene scoperto può ancora prenderne 2 dicendo la parola. Se sbaglia, tutti gli altri ne prendono 1."],
   ],
@@ -180,7 +180,7 @@ const it: Copy = {
   passed: "passa",
   yourClue: (round, of) => `Il tuo indizio, giro ${round} di ${of}`,
   sayIt: "Dillo",
-  bluffHint: "Mimetizzati: resta in linea con gli altri.",
+  bluffHint: "Mimetizzati. Se capisci la parola non dirla: perderesti subito.",
   clueHint: "Fai capire che sai la parola, senza svelarla.",
   caughtGuess: "Ti hanno scoperto. Di’ la parola e vinci lo stesso.",
   guess: "Rispondi",
@@ -203,8 +203,8 @@ const it: Copy = {
   abstains: (name) => `${name} si astiene.`,
   itsThem: (name) => `È ${name}. Se indovina la parola, vince lo stesso.`,
 
-  youEnded: { escaped: "L’hai fatta franca.", guessed: "Ti hanno scoperto, ma hai detto la parola.", caught: "Ti hanno scoperto." },
-  theyEnded: (name) => ({ escaped: `${name} l’ha fatta franca.`, guessed: `Avete scoperto ${name}, ma ha detto la parola.`, caught: `Avete scoperto ${name}.` }),
+  youEnded: { escaped: "L’hai fatta franca.", guessed: "Ti hanno scoperto, ma hai detto la parola.", caught: "Ti hanno scoperto.", blurted: "Hai detto la parola. Hai perso." },
+  theyEnded: (name) => ({ escaped: `${name} l’ha fatta franca.`, guessed: `Avete scoperto ${name}, ma ha detto la parola.`, caught: `Avete scoperto ${name}.`, blurted: `${name} ha detto la parola e ha perso.` }),
   wordWas: "La parola era",
   youGuessed: "Hai risposto",
   theyGuessed: (name) => `${name} ha risposto`,

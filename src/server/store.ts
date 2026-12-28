@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { StatsRow } from "../game/api";
-import { HUMAN, points, type GameState } from "../game/rules";
+import { HUMAN, impostorWon, points, type GameState } from "../game/rules";
 import { contestant } from "../game/roster";
 
 function need(name: string): string {
@@ -53,7 +53,7 @@ function results(s: GameState) {
     const vote = s.votes.find((v) => v.from === seat);
     return {
       player: seat === HUMAN ? "human" : contestant(s.cast[seat - 1]).model,
-      won: impostor ? s.outcome !== "caught" : s.outcome === "caught",
+      won: impostor === impostorWon(s.outcome),
       points: earned,
       impostor,
       // Only crew votes say anything about reading the table.

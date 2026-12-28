@@ -8,7 +8,7 @@ import {
   type GameState, type GameView,
 } from "../game/rules";
 import { WORDS } from "../game/words";
-import { castVote, guessWord, playClue } from "./players";
+import { castVote, guessWord, playClue, remember } from "./players";
 import { claimMove, createGame, loadGame, saveGame } from "./store";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -45,13 +45,28 @@ function plan(s: GameState, move: Move): Step {
       // The models vote at the same time and never see your ballot.
       return {
         needsModels: true,
-        run: async () => closeVote(s, [...(await Promise.all(s.cast.map((_, i) => castVote(s, i + 1)))), { from: HUMAN, to, reason: "" }]),
+        run: async () => {
+          const ballots = await Promise.all(s.cast.map((_, i) => castVote(s, i + 1)));
+          return closeVote(remember(s, ballots.flatMap((b) => b.thoughts)), [...ballots.map((b) => b.vote), { from: HUMAN, to, reason: "" }]);
+        },
       };
     }
     case "model": {
       const seat = turnSeat(s);
-      if (seat !== null && seat !== HUMAN) return { needsModels: true, run: async () => addTurn(s, await playClue(s, seat)) };
-      if (s.phase === "guess" && s.impostor !== HUMAN) return { needsModels: true, run: async () => closeGuess(s, await guessWord(s)) };
+      if (seat !== null && seat !== HUMAN) return {
+        needsModels: true,
+        run: async () => {
+          const { clue, thoughts } = await playClue(s, seat);
+          return addTurn(remember(s, thoughts), clue);
+        },
+      };
+      if (s.phase === "guess" && s.impostor !== HUMAN) return {
+        needsModels: true,
+        run: async () => {
+          const { guess, thoughts } = await guessWord(s);
+          return closeGuess(remember(s, thoughts), guess);
+        },
+      };
       return null;
     }
     default:

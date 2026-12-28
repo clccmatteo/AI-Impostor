@@ -39,6 +39,10 @@ The tables from the first version (`public.games`, `agents`, and so on) are no l
 
 The browser never receives the word (if you are the impostor) or the impostor's identity before the game reveals them. If WebGL is missing, the game is still playable as text.
 
+Nobody may say the secret word in a clue. Players who know it are refused; an impostor who says it loses on the spot, because refusing the clue would confirm the word.
+
+Each model writes a short private note on every call. It reads only its own notes on later turns and when voting; they are stored with the game and never sent to the browser.
+
 ## Languages
 
 The game is in English and Italian. The first visit follows the browser's language, and the switch in the header changes it. A game keeps the language it started in.

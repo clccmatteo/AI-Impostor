@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { impostorWon } from "@/game/rules";
 import { Component, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { SceneState } from "@/scene/TableScene";
 import { Landing } from "./Landing";
@@ -65,7 +66,7 @@ export function Game() {
       activity: active === null ? null : talking !== null || speaker !== null ? "talking" : "thinking",
       picking: !!voting && !busy, picked: voting ? picked : null, tokens,
       impostor: verdict ? view?.impostor ?? null : null,
-      escaped: view?.outcome === "escaped" || view?.outcome === "guessed",
+      escaped: impostorWon(view?.outcome ?? null),
       aside: !!over, still,
     };
   }, [cast, view, revealed, verdict, talking, voting, busy, picked, over, still]);

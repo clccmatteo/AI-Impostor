@@ -64,6 +64,21 @@ test("scoring for the three endings", () => {
   assert.deepEqual(r.points(escaped), [2, 0, 3, 0, 0, 0]);
 });
 
+test("an impostor who says the word loses on the spot, and only the impostor", () => {
+  const s = r.addTurn(game({ impostor: 3 }), "lighthouses");
+  assert.equal(s.phase, "result");
+  assert.equal(s.outcome, "blurted");
+  assert.deepEqual(r.points(s), [1, 1, 1, 0, 1, 1]);
+  assert.equal(r.viewFor("x", s).impostor, 3);
+  assert.equal(r.addTurn(game({ impostor: 3 }), "Coast").phase, "clues");
+  assert.equal(r.addTurn(game({ impostor: 3 }), null).phase, "clues");
+});
+
+test("private notes never reach the browser", () => {
+  for (const phase of ["clues", "result"] as const)
+    assert.ok(!JSON.stringify(r.viewFor("x", game({ phase, thoughts: [{ seat: 1, text: "secretnote" }] }))).includes("secretnote"));
+});
+
 test("the view leaks nothing before the vote is over", () => {
   for (const phase of ["clues", "vote"] as const) {
     const you = r.viewFor("x", game({ impostor: 0, phase }));

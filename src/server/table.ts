@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomInt, randomUUID } from "node:crypto";
 import type { Move, Result } from "../game/api";
+import { REFUSALS, type Lang } from "../game/lang";
 import { drawCast, isCast } from "../game/roster";
 import {
   addTurn, cleanClue, closeGuess, closeVote, clueProblem, HUMAN, newGame, seatCount, turnSeat, viewFor,
@@ -14,32 +15,33 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const WAIT_MS = 42_000;
 
 const no = (error: string): Result<never> => ({ ok: false, error });
-const gone: Result<never> = { ok: false, error: "This game no longer exists. Start a new one.", gone: true };
+const gone = (lang: Lang): Result<never> => ({ ok: false, error: REFUSALS[lang].gone, gone: true });
 const secureRandom = () => randomInt(2 ** 40) / 2 ** 40;
 
 /** One step of the game: a new state, the reason it was refused, or null for "nothing to do". */
 type Step = { needsModels: boolean; run: () => Promise<GameState> } | string | null;
 
 function plan(s: GameState, move: Move): Step {
+  const say = REFUSALS[s.lang ?? "en"];
   const instant = (state: GameState): Step => ({ needsModels: false, run: async () => state });
   switch (move.do) {
     case "clue": {
       if (turnSeat(s) !== HUMAN) return null;
-      if (typeof move.text !== "string" || move.text.length > 200) return "Type one word.";
-      if (/\S\s+\S/.test(move.text.trim())) return "One word only.";
+      if (typeof move.text !== "string" || move.text.length > 200) return say.oneWord;
+      if (/\S\s+\S/.test(move.text.trim())) return say.onlyOne;
       const clue = cleanClue(move.text);
-      if (!clue) return "Type one word, 24 letters at most.";
-      return clueProblem(clue, s.turns, s.impostor === HUMAN ? null : s.word) ?? instant(addTurn(s, clue));
+      if (!clue) return say.tooLong;
+      return clueProblem(clue, s.turns, s.impostor === HUMAN ? null : s.word, s.lang) ?? instant(addTurn(s, clue));
     }
     case "guess": {
       if (s.phase !== "guess" || s.impostor !== HUMAN) return null;
       const guess = typeof move.text === "string" ? move.text.trim().slice(0, 60) : "";
-      return guess ? instant(closeGuess(s, guess)) : "Type your guess.";
+      return guess ? instant(closeGuess(s, guess)) : say.noGuess;
     }
     case "vote": {
       if (s.phase !== "vote") return null;
       const to = move.seat;
-      if (!Number.isInteger(to) || to <= HUMAN || to >= seatCount(s)) return "Pick someone at the table.";
+      if (!Number.isInteger(to) || to <= HUMAN || to >= seatCount(s)) return say.pickSomeone;
       // The models vote at the same time and never see your ballot.
       return {
         needsModels: true,
@@ -57,9 +59,9 @@ function plan(s: GameState, move: Move): Step {
   }
 }
 
-export async function play(id: string, move: Move): Promise<Result<GameView>> {
+export async function play(id: string, move: Move, lang: Lang): Promise<Result<GameView>> {
   const saved = typeof id === "string" && UUID.test(id) ? await loadGame(id) : null;
-  if (!saved) return gone;
+  if (!saved) return gone(lang);
   const step = plan(saved.state, move);
   if (typeof step === "string") return no(step);
   if (!step) return { ok: true, data: viewFor(id, saved.state) };
@@ -72,22 +74,22 @@ export async function play(id: string, move: Move): Promise<Result<GameView>> {
   const deadline = Date.now() + WAIT_MS;
   while (Date.now() < deadline) {
     const now = await loadGame(id);
-    if (!now) return gone;
+    if (!now) return gone(lang);
     if (now.version !== saved.version) return { ok: true, data: viewFor(id, now.state) };
     await new Promise((r) => setTimeout(r, 700));
   }
-  return no("The table lost its connection. Try again.");
+  return no(REFUSALS[lang].lost);
 }
 
-export async function start(cast: unknown, ip: string): Promise<Result<GameView>> {
-  const categories = Object.keys(WORDS);
+export async function start(cast: unknown, lang: Lang, ip: string): Promise<Result<GameView>> {
+  const categories = Object.keys(WORDS[lang]);
   const category = categories[randomInt(categories.length)];
-  const word = WORDS[category][randomInt(WORDS[category].length)];
-  const state = newGame(isCast(cast) ? cast : drawCast(secureRandom), word, category, secureRandom);
+  const word = WORDS[lang][category][randomInt(WORDS[lang][category].length)];
+  const state = newGame(isCast(cast) ? cast : drawCast(secureRandom), word, category, lang, secureRandom);
   const ipHash = createHmac("sha256", process.env.GAME_SERVER_TOKEN ?? "").update(ip).digest("hex");
   const id = randomUUID();
   const status = await createGame(id, state, ipHash);
-  if (status === "ip_limit") return no("You’ve played a lot this hour. Try again in a while.");
-  if (status === "daily_limit") return no("The table is full for today. Come back tomorrow.");
+  if (status === "ip_limit") return no(REFUSALS[lang].hourly);
+  if (status === "daily_limit") return no(REFUSALS[lang].daily);
   return { ok: true, data: viewFor(id, state) };
 }

@@ -39,6 +39,14 @@ The tables from the first version (`public.games`, `agents`, and so on) are no l
 
 The browser never receives the word (if you are the impostor) or the impostor's identity before the game reveals them. If WebGL is missing, the game is still playable as text.
 
+## Languages
+
+The game is in English and Italian. The first visit follows the browser's language, and the switch in the header changes it. A game keeps the language it started in.
+
+- `src/game/words.ts` has one deck of words per language, written separately rather than translated.
+- `src/server/prompts.ts` has what the models are told, `src/ui/copy.ts` the interface, `src/game/lang.ts` the refusals.
+- `src/game/rules.ts` compares words by language, so Italian plurals and articles count.
+
 ## Changing who plays
 
 Edit `src/game/roster.ts`. Each entry needs an OpenRouter model id with structured outputs, plus a head in `src/scene/heads.tsx` and a logo in `public/logos`. Prices and Artificial Analysis scores there were checked on 28 December 2026.

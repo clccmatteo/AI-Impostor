@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { MathUtils, type Group } from "three";
 import { contestant, type ModelKey } from "@/game/roster";
 import { EYE, TABLE_Y, around } from "./layout";
-import { clueTexture, plateTexture } from "./textures";
+import { clueTexture, plateTexture, word } from "./textures";
 
 /** Pops its children up from below the first time it is mounted. */
 function Rise({ children, from = -0.16, still }: { children: React.ReactNode; from?: number; still: boolean }) {
@@ -70,7 +70,7 @@ export function Place({ seat, model, clues, tokens, impostor, still }: PlaceProp
       {clues.map((clue, i) => (
         <group key={i} position={[0, 0.162 + i * 0.131, -0.004 - i * 0.014]} rotation-x={-0.06}><Rise still={still}><ClueCard clue={clue} /></Rise></group>
       ))}
-      {impostor && <group position={[0, 0.162, 0.03]} rotation-x={-0.06}><Rise still={still}><ClueCard clue="Impostor" alarm /></Rise></group>}
+      {impostor && <group position={[0, 0.162, 0.03]} rotation-x={-0.06}><Rise still={still}><ClueCard clue={word("Impostor")} alarm /></Rise></group>}
       <group position={[0, 0, 0.13]}><Tokens count={tokens} still={still} /></group>
     </group>
   );

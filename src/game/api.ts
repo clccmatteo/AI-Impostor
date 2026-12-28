@@ -1,3 +1,4 @@
+import type { Lang } from "./lang.ts";
 import type { ModelKey } from "./roster.ts";
 import type { GameView } from "./rules.ts";
 
@@ -8,7 +9,10 @@ export type Move =
   | { do: "clue"; text: string }
   | { do: "vote"; seat: number }
   | { do: "guess"; text: string };
+/** `lang` is added to every request: it sets the language of a new game and of error messages. */
 export type Ask = { do: "start"; cast: ModelKey[] } | { do: "scores" } | (Move & { id: string });
+
+export type Request = Ask & { lang?: Lang };
 
 export type Result<T = GameView> = { ok: true; data: T } | { ok: false; error: string; gone?: boolean };
 

@@ -1,4 +1,5 @@
-import type { Ask, Result } from "@/game/api";
+import type { Request as GameRequest, Result } from "@/game/api";
+import { isLang, REFUSALS, type Lang } from "@/game/lang";
 import { loadScores } from "@/server/store";
 import { play, start } from "@/server/table";
 
@@ -10,21 +11,22 @@ function address(headers: Headers): string {
   return headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "local";
 }
 
-async function answer(request: Request): Promise<Result<unknown>> {
-  const body: Ask | null = await request.json().catch(() => null);
-  if (!body || typeof body !== "object") return { ok: false, error: "Bad request." };
-  if (body.do === "start") return start(body.cast, address(request.headers));
+async function answer(body: GameRequest | null, lang: Lang, headers: Headers): Promise<Result<unknown>> {
+  if (!body || typeof body !== "object") return { ok: false, error: REFUSALS[lang].bad };
+  if (body.do === "start") return start(body.cast, lang, address(headers));
   if (body.do === "scores") return { ok: true, data: await loadScores() };
-  return play(body.id, body);
+  return play(body.id, body, lang);
 }
 
 export async function POST(request: Request) {
   // Requiring JSON forces a preflight, so other sites can't spend this server's budget from a visitor's browser.
   if (!request.headers.get("content-type")?.startsWith("application/json")) return new Response(null, { status: 415 });
+  const body: GameRequest | null = await request.json().catch(() => null);
+  const lang = isLang(body?.lang) ? body.lang : "en";
   try {
-    return Response.json(await answer(request));
+    return Response.json(await answer(body, lang, request.headers));
   } catch (error) {
     console.error("[impostor]", error);
-    return Response.json({ ok: false, error: "The table lost its connection. Try again." } satisfies Result, { status: 500 });
+    return Response.json({ ok: false, error: REFUSALS[lang].lost } satisfies Result, { status: 500 });
   }
 }

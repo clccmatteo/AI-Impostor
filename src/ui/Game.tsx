@@ -2,10 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { contestant } from "@/game/roster";
-import { HUMAN, type GameView } from "@/game/rules";
 import type { SceneState } from "@/scene/TableScene";
+import { Landing } from "./Landing";
+import { COPY } from "./copy";
+import { History } from "./History";
 import { Hud } from "./Hud";
+import { setLang, useLang } from "./lang";
 import { Scores } from "./Scores";
 import { setMuted } from "./sound";
 import { useGame } from "./useGame";
@@ -27,7 +29,10 @@ const useStill = () => useSyncExternalStore(
   () => false,
 );
 
-export const nameAt = (view: Pick<GameView, "cast">, seat: number) => (seat === HUMAN ? "You" : contestant(view.cast[seat - 1]).name);
+const icon = {
+  width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+  strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true,
+} as const;
 
 export function Game() {
   const game = useGame();
@@ -37,9 +42,14 @@ export function Game() {
   const [flat, setFlat] = useState(false);
   const [quiet, setQuiet] = useState(false);
   const [scores, setScores] = useState(false);
+  const [history, setHistory] = useState(false);
   const still = useStill();
+  const lang = useLang();
+  const t = COPY[lang];
 
   useEffect(() => { setMuted(quiet); }, [quiet]);
+  // The page is served in English; the 3D cards read the language from here too.
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   const voting = view?.phase === "vote" && talking === null;
   const pick = useCallback((seat: number) => setPicked(seat), []);
@@ -64,33 +74,42 @@ export function Game() {
 
   return (
     <main className="stage" data-ready={ready || flat} data-seated={!!view}>
+      <title>{t.title}</title>
       <div className="scene">
-        {scene && (
+        {scene && (view || busy) && (
           <SceneBoundary onFail={() => setFlat(true)}>
             <TableScene state={scene} onPick={pick} onReady={() => setReady(true)} />
           </SceneBoundary>
         )}
       </div>
 
-      {!view && (
-        <section className="intro">
-          <h1>Impostor</h1>
-          <p>A word game against five AIs. Everyone gets the same secret word except one player, who has to fake it. Give one-word clues, then vote. The faker might be you.</p>
-          <div className="row">
-            <button className="primary" onClick={() => begin()} disabled={busy || !cast}>{busy ? "Dealing the word…" : "Sit down and play"}</button>
-            <button className="plain" onClick={() => setScores(true)}>Players and scores</button>
-          </div>
-          {game.error && <p className="problem" role="alert">{game.error}</p>}
-        </section>
-      )}
+      {!view && <Landing cast={cast} busy={busy} error={game.error} start={() => begin()} quiet={quiet} toggle={() => setQuiet(q => !q)} onLang={(l) => { game.clearError(); setLang(l); }} />}
 
       {view && <Hud game={game} view={view} picked={picked} onPick={pick} flat={flat} onAgain={begin} onScores={() => setScores(true)} />}
 
       {view && (
         <div className="corner">
-          <button className="plain" aria-pressed={quiet} onClick={() => setQuiet((q) => !q)}>{quiet ? "Sound off" : "Sound on"}</button>
-          <button className="plain" onClick={game.leave}>Leave</button>
+          <button className="plain" onClick={() => setHistory(true)}>
+            <svg {...icon}><path d="M4 5H20M4 12H20M4 19H13" /></svg>
+            {t.history}
+          </button>
+          <button className="plain square" aria-label={quiet ? t.soundOn : t.soundOff} onClick={() => setQuiet((q) => !q)}>
+            <svg {...icon}>
+              <path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor" />
+              <path d={quiet ? "M16 9L22 15M22 9L16 15" : "M16 9Q19 12 16 15M19 6Q25 12 19 18"} />
+            </svg>
+          </button>
+          <button className="plain" onClick={() => { setReady(false); game.leave(); }}>
+            <svg {...icon}><path d="M10 4H4V20H10M9 12H21M16 7L21 12L16 17" /></svg>
+            {t.leave}
+          </button>
         </div>
+      )}
+      {view && history && (
+        <History
+          view={view} revealed={revealed} verdict={verdict}
+          onClose={() => { setHistory(false); document.getElementById("say")?.focus({ preventScroll: true }); }}
+        />
       )}
       {scores && <Scores onClose={() => setScores(false)} />}
     </main>

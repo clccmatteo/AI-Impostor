@@ -30,6 +30,10 @@ function paper(g: CanvasRenderingContext2D, w: number, h: number, colour: string
   }
 }
 
+const ITALIAN = { passed: "passa", Impostor: "Impostore" };
+/** The only words the cards add on their own. The page's language can't change during a game. */
+export const word = (en: keyof typeof ITALIAN) => (document.documentElement.lang === "it" ? ITALIAN[en] : en);
+
 /** A clue card. `null` is a player who passed. */
 export function clueTexture(clue: string | null, alarm = false): CanvasTexture {
   const [w, h] = [768, 256];
@@ -38,7 +42,7 @@ export function clueTexture(clue: string | null, alarm = false): CanvasTexture {
   g.fillStyle = alarm ? "#ffffff" : clue ? INK : "#6b7683";
   g.textAlign = "center";
   g.textBaseline = "middle";
-  const text = clue ?? "passed";
+  const text = clue ?? word("passed");
   let size = 150;
   do g.font = `${clue ? 800 : 500} ${size}px ${bodyFont()}`;
   while (g.measureText(text).width > w - 70 && (size -= 4) > 30);

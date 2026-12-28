@@ -5,6 +5,8 @@ import { drawCast, type ModelKey } from "@/game/roster";
 import { HUMAN, type GameView } from "@/game/rules";
 import type { Move, Result } from "@/game/api";
 import { ask } from "./ask";
+import { COPY } from "./copy";
+import { getLang, setLang } from "./lang";
 import { openSound, sound } from "./sound";
 
 const SAVED = "impostor-game";
@@ -34,10 +36,11 @@ export function useGame() {
       if (!live) return;
       if (!r.ok) {
         if (r.gone) sessionStorage.removeItem(SAVED);
-        else setError("Couldn’t get back to your game. Reload the page to try again.");
+        else setError(COPY[getLang()].cantResume);
         fresh();
         return;
       }
+      setLang(r.data.lang);
       setCast(r.data.cast);
       setRevealed(r.data.votes.length);
       setVerdict(r.data.votes.length > 0);
@@ -145,6 +148,7 @@ export function useGame() {
     cast, view, talking, busy, error, stalled, revealed, verdict, over,
     start,
     newTable: () => start(drawCast()),
+    clearError: () => setError(null),
     retry: () => { setError(null); setStalled(false); },
     leave: () => { visit.current++; setBusy(false); sessionStorage.removeItem(SAVED); setView(null); setError(null); setStalled(false); setTalking(null); },
     clue: (text: string) => move({ do: "clue", text }, () => sound.card()),

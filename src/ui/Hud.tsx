@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HUMAN, MAX_CLUE_LENGTH, ROUNDS, type GameView } from "@/game/rules";
-import { nameAt } from "./Game";
+import { useCopy, type Copy } from "./copy";
+import { PlayerIcon } from "./Lineup";
+import { nameAt } from "./names";
 import type { useGame } from "./useGame";
 
 type GameHandle = ReturnType<typeof useGame>;
@@ -37,63 +39,61 @@ function WordForm({ label, button, hint, busy, problem, maxLength, onSend }: {
 function VoteForm({ view, picked, busy, problem, onPick, onVote }: {
   view: GameView; picked: number | null; busy: boolean; problem: string | null; onPick: (s: number) => void; onVote: (s: number) => void;
 }) {
+  const t = useCopy();
   const box = useRef<HTMLFieldSetElement>(null);
   useEffect(() => { box.current?.focus({ preventScroll: true }); }, []);
-  if (busy) return <p className="line">Everyone is deciding.</p>;
+  if (busy) return <p className="line">{t.deciding}</p>;
   return (
     <form className="vote" onSubmit={(e) => { e.preventDefault(); if (picked) onVote(picked); }}>
       <fieldset ref={box} tabIndex={-1}>
-        <legend>{view.youAreImpostor ? "Who do you want to blame?" : "Who doesn’t know the word?"}</legend>
+        <legend>{view.youAreImpostor ? t.blameWho : t.accuseWho}</legend>
         <div className="ballot">
           {view.cast.map((_, i) => {
             const seat = i + 1;
             return (
               <label key={seat} data-picked={picked === seat}>
                 <input type="radio" name="vote" checked={picked === seat} onChange={() => onPick(seat)} />
-                <strong>{nameAt(view, seat)}</strong>
-                <span>{view.turns.filter((t) => t.seat === seat).map((t) => t.clue ?? "passed").join(", ")}</span>
+                <PlayerIcon model={view.cast[i]} />
+                <strong>{nameAt(view, seat, t)}</strong>
+                <span>{view.turns.filter((turn) => turn.seat === seat).map((turn) => turn.clue ?? t.passed).join(", ")}</span>
               </label>
             );
           })}
         </div>
       </fieldset>
-      <button className="primary" disabled={!picked}>{picked ? `Vote for ${nameAt(view, picked)}` : "Pick a player"}</button>
+      <button className="primary" disabled={!picked}>{picked ? t.voteFor(nameAt(view, picked, t)) : t.pickPlayer}</button>
       {problem && <p className="problem" role="alert">{problem}</p>}
     </form>
   );
 }
 
-function headline(view: GameView): string {
-  const who = nameAt(view, view.impostor!);
-  if (view.youAreImpostor) {
-    return { escaped: "You got away with it.", guessed: "They caught you, but you named the word.", caught: "They caught you." }[view.outcome!];
-  }
-  return { escaped: `${who} got away with it.`, guessed: `You caught ${who}, but it named the word.`, caught: `You caught ${who}.` }[view.outcome!];
-}
+const headline = (view: GameView, t: Copy) =>
+  (view.youAreImpostor ? t.youEnded : t.theyEnded(nameAt(view, view.impostor!, t)))[view.outcome!];
 
 function Result({ view, busy, problem, onAgain, onScores }: { view: GameView; busy: boolean; problem: string | null; onAgain: (fresh?: boolean) => void; onScores: () => void }) {
+  const t = useCopy();
   const box = useRef<HTMLElement>(null);
   useEffect(() => { box.current?.focus({ preventScroll: true }); }, []);
   const order = view.points!.map((p, seat) => ({ p, seat })).sort((a, b) => b.p - a.p);
   return (
     <section className="result" ref={box} tabIndex={-1} aria-labelledby="verdict">
-      <h2 id="verdict">{headline(view)}</h2>
+      <h2 id="verdict">{headline(view, t)}</h2>
       <p>
-        The word was <strong>{view.word}</strong>.
-        {view.guess && <> {view.youAreImpostor ? "You" : nameAt(view, view.impostor!)} guessed <strong>{view.guess}</strong>.</>}
+        {t.wordWas} <strong>{view.word}</strong>.
+        {view.guess && <> {view.youAreImpostor ? t.youGuessed : t.theyGuessed(nameAt(view, view.impostor!, t))} <strong>{view.guess}</strong>.</>}
       </p>
       <ol>
         {order.map(({ p, seat }) => (
           <li key={seat}>
-            <span>{nameAt(view, seat)}{seat === view.impostor && <em> impostor</em>}</span>
-            <span>{p} {p === 1 ? "point" : "points"}</span>
+            <span>{nameAt(view, seat, t)}{seat === view.impostor && <em> {t.impostor.toLowerCase()}</em>}</span>
+            <span>{t.points(p)}</span>
           </li>
         ))}
       </ol>
       <div className="row">
-        <button className="primary" disabled={busy} onClick={() => onAgain()}>{busy ? "Dealing the word…" : "Play again"}</button>
-        <button className="plain" disabled={busy} onClick={() => onAgain(true)}>New opponents</button>
-        <button className="plain" onClick={onScores}>Scores</button>
+        <button className="primary" disabled={busy} onClick={() => onAgain()}>{busy ? t.dealingWord : t.playAgain}</button>
+        <button className="plain" disabled={busy} onClick={() => onAgain(true)}>{t.newOpponents}</button>
+        <button className="plain" onClick={onScores}>{t.scores}</button>
       </div>
       {problem && <p className="problem" role="alert">{problem}</p>}
     </section>
@@ -101,24 +101,24 @@ function Result({ view, busy, problem, onAgain, onScores }: { view: GameView; bu
 }
 
 /** The sentence at the bottom of the screen: whose move it is, or what was just said. */
-function narration(game: GameHandle, view: GameView): string {
+function narration(game: GameHandle, view: GameView, t: Copy): string {
   const { talking, revealed, verdict } = game;
   if (talking !== null) {
-    const name = nameAt(view, talking);
-    if (view.phase === "result") return view.guess ? `${name} guesses “${view.guess}”.` : `${name} has no guess.`;
-    const clue = view.turns.findLast((t) => t.seat === talking)?.clue;
-    return clue ? `${name} says “${clue}”.` : `${name} didn’t answer and passes.`;
+    const name = nameAt(view, talking, t);
+    if (view.phase === "result") return view.guess ? t.guesses(name, view.guess) : t.noGuess(name);
+    const clue = view.turns.findLast((turn) => turn.seat === talking)?.clue;
+    return clue ? t.says(name, clue) : t.passes(name);
   }
-  if (view.phase === "clues") return `${nameAt(view, view.turnSeat!)} is thinking.`;
+  if (view.phase === "clues") return t.thinking(nameAt(view, view.turnSeat!, t));
   if (view.votes.length && !verdict) {
     const v = view.votes[revealed - 1];
-    if (!v) return "The votes are in.";
-    const target = v.to === null ? null : v.to === HUMAN ? "you" : nameAt(view, v.to);
-    if (v.from === HUMAN) return `You vote for ${target}.`;
-    if (!target) return `${nameAt(view, v.from)} abstains.`;
-    return `${nameAt(view, v.from)} votes for ${target}.${v.reason ? ` “${v.reason}”` : ""}`;
+    if (!v) return t.votesIn;
+    const name = nameAt(view, v.from, t);
+    if (v.to === null) return t.abstains(name);
+    if (v.from === HUMAN) return t.youVote(nameAt(view, v.to, t));
+    return t.votesFor(name, v.to === HUMAN ? null : nameAt(view, v.to, t), v.reason);
   }
-  if (view.phase === "guess") return `It’s ${nameAt(view, view.impostor!)}. One guess at the word can still win it.`;
+  if (view.phase === "guess") return t.itsThem(nameAt(view, view.impostor!, t));
   return "";
 }
 
@@ -126,6 +126,7 @@ export function Hud({ game, view, picked, flat, onPick, onAgain, onScores }: {
   game: GameHandle; view: GameView; picked: number | null; flat: boolean;
   onPick: (seat: number) => void; onAgain: (fresh?: boolean) => void; onScores: () => void;
 }) {
+  const t = useCopy();
   const { talking, busy, error, stalled, verdict } = game;
   if (game.over) return <Result view={view} busy={busy} problem={error} onAgain={onAgain} onScores={onScores} />;
 
@@ -134,37 +135,37 @@ export function Hud({ game, view, picked, flat, onPick, onAgain, onScores }: {
   const yourVote = quietTable && view.phase === "vote";
   const yourGuess = quietTable && view.phase === "guess" && verdict && view.youAreImpostor;
 
-  const spoken = stalled ? "" : yourVote ? (busy ? "Everyone is deciding." : "Time to vote.") : yourClue || yourGuess ? "Your turn." : narration(game, view);
+  const spoken = stalled ? "" : yourVote ? (busy ? t.deciding : t.timeToVote) : yourClue || yourGuess ? t.yourTurn : narration(game, view, t);
 
   return (
     <>
       <p className="unseen" aria-live="polite">{spoken}</p>
-      <ol className={flat ? "log" : "log unseen"} aria-label="Clues so far">
-        {view.turns.map((t, i) => <li key={i}><strong>{nameAt(view, t.seat)}</strong> {t.clue ?? "passed"}</li>)}
+      <ol className={flat ? "log" : "log unseen"} aria-label={t.cluesSoFar}>
+        {view.turns.map((turn, i) => <li key={i}><strong>{nameAt(view, turn.seat, t)}</strong> {turn.clue ?? t.passed}</li>)}
       </ol>
       <div className="hud">
         <aside className="secret" data-impostor={view.youAreImpostor}>
           {view.youAreImpostor
-            ? <><span>You’re the</span><strong>Impostor</strong><span>Category: {view.category}</span></>
-            : <><span>The word is</span><strong>{view.word}</strong><span>Category: {view.category}</span></>}
+            ? <><span>{t.youreThe}</span><strong>{t.impostor}</strong><span>{t.category(view.category)}</span></>
+            : <><span>{t.theWordIs}</span><strong>{view.word}</strong><span>{t.category(view.category)}</span></>}
         </aside>
         <div className="move">
           {stalled ? (
-            <div className="line"><p role="alert">{error}</p><button className="primary" onClick={game.retry}>Try again</button></div>
+            <div className="line"><p role="alert">{error}</p><button className="primary" onClick={game.retry}>{t.tryAgain}</button></div>
           ) : yourClue ? (
             <WordForm
-              key={view.turns.length} label={`Your clue, round ${view.round} of ${ROUNDS}`} button="Say it"
-              hint={view.youAreImpostor ? "Blend in: match what the others said." : "Show you know the word without giving it away."}
+              key={view.turns.length} label={t.yourClue(view.round, ROUNDS)} button={t.sayIt}
+              hint={view.youAreImpostor ? t.bluffHint : t.clueHint}
               busy={busy} problem={error} maxLength={MAX_CLUE_LENGTH} onSend={game.clue}
             />
           ) : yourGuess ? (
-            <WordForm label="They caught you. Name the word and you still win." button="Guess" hint={`Category: ${view.category}`} busy={busy} problem={error} maxLength={60} onSend={game.guess} />
+            <WordForm label={t.caughtGuess} button={t.guess} hint={t.category(view.category)} busy={busy} problem={error} maxLength={60} onSend={game.guess} />
           ) : yourVote ? (
             <VoteForm view={view} picked={picked} busy={busy} problem={error} onPick={onPick} onVote={game.vote} />
           ) : (
             <div className="line">
-              <p>{narration(game, view)}</p>
-              {view.votes.length > 0 && !verdict && <button className="plain" onClick={game.skipVotes}>Show all votes</button>}
+              <p>{narration(game, view, t)}</p>
+              {view.votes.length > 0 && !verdict && <button className="plain" onClick={game.skipVotes}>{t.showVotes}</button>}
             </div>
           )}
         </div>
